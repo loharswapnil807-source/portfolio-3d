@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { createSiliconWorld, createStudioEnvironment } from './silicon-world.js';
 import { sampleJourney, sectionProgress } from './journey.js';
+import { createPostFX } from './postfx.js';
+import { sectionAtmosphere } from './atmosphere.js';
 
 const SECTION_IDS = ['hero', 'about', 'work', 'research', 'contact'];
 const damp = (current, target, speed, delta) => THREE.MathUtils.lerp(current, target, 1 - Math.exp(-speed * delta));
@@ -31,6 +33,9 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
+  // With post-processing each frame is many render() calls; accumulate one
+  // whole-frame total so the diagnostics report the real GPU cost.
+  renderer.info.autoReset = false;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(colors.bg);
   scene.fog = new THREE.FogExp2(colors.bg, .018);
@@ -53,11 +58,20 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
   const rim = new THREE.DirectionalLight(colors.accent, 2.5);
   rim.position.set(6, -1, -8);
   scene.add(ambient, key, rim);
+  // HDR bloom makes the luminous data paths actually glow; a runtime probe can
+  // drop back to direct rendering if a compact device cannot keep up.
+  const post = createPostFX(renderer, scene, camera, { strength: isCompact() ? .5 : .72 });
+  let postEnabled = true;
+  let probeFrames = 0;
+  let probeTime = 0;
 
   const sections = SECTION_IDS.map(id => document.getElementById(id)).filter(Boolean);
   let anchors = [];
   let progress = 0;
   let targetProgress = 0;
+  let lastTargetProgress = 0;
+  let travel = 0;
+  let fovKick = 0;
   let time = 0;
   let lastTime = 0;
   let frame = 0;
@@ -92,21 +106,37 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
       sceneShape: 'silicon-journey', frames: String(frames),
       drawCalls: String(renderer.info.render.calls), triangles: String(renderer.info.render.triangles),
       dpr: renderer.getPixelRatio().toFixed(2), quality: isCompact() ? 'mobile' : 'standard',
+      bloom: postEnabled ? 'on' : 'off',
       particles: String(world.particleCount), journey: progress.toFixed(3),
       camera: camera.position.toArray().map(value => value.toFixed(3)).join(','),
       hoverStrength: world.hoverStrength.toFixed(3),
     });
   };
+  const air = {};
   const apply = (delta = 0) => {
     sampleJourney(progress, isCompact(), position);
     camera.position.set(position[0] + pointerX * .32, position[1] - pointerY * .2, position[2]);
     camera.lookAt(position[3] + pointerX * .08, position[4] - pointerY * .06, position[5]);
+    // Momentum: scroll speed adds a subtle FOV kick and a banking roll.
+    camera.rotateZ(THREE.MathUtils.clamp(travel, -1.2, 1.2) * .012 - pointerX * .006);
+    const nextFov = (isCompact() ? 48 : 44) + fovKick;
+    if (Math.abs(nextFov - camera.fov) > .02) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+    // Section atmosphere: fog density and light energy follow the journey.
+    sectionAtmosphere(progress, air);
+    if (Math.abs(scene.fog.density - air.fog) > 1e-4) scene.fog.density = air.fog;
+    if (Math.abs(rim.intensity - air.rim) > .01) rim.intensity = air.rim;
+    if (Math.abs(ambient.intensity - air.ambient) > .01) ambient.intensity = air.ambient;
     world.setProgress(progress);
-    world.update(time, delta);
+    world.update(time, delta, camera.position.z);
   };
   const render = () => {
     if (disposed || failed || document.hidden) return;
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    if (postEnabled) post.render(time);
+    else renderer.render(scene, camera);
     frames += 1;
     diagnostics();
     state();
@@ -124,6 +154,18 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
     const delta = Math.min(.05, elapsed);
     lastTime = timestamp;
     time += delta;
+    travel = damp(travel, (targetProgress - lastTargetProgress) / Math.max(elapsed, 1e-4), 5, elapsed);
+    lastTargetProgress = targetProgress;
+    fovKick = damp(fovKick, Math.min(Math.abs(travel) * 1.7, 3.2), 3.4, elapsed);
+    // Compact devices get bloom when they can afford it; sustained low FPS drops it.
+    if (postEnabled && isCompact() && probeFrames <= 90) {
+      probeFrames += 1;
+      probeTime += elapsed;
+      if (probeFrames === 90 && probeTime > 0 && 90 / probeTime < 24) {
+        postEnabled = false;
+        post.dispose();
+      }
+    }
     progress = damp(progress, targetProgress, 7, elapsed);
     pointerX = damp(pointerX, targetPointerX, 4, elapsed);
     pointerY = damp(pointerY, targetPointerY, 4, elapsed);
@@ -143,6 +185,9 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
     cancel();
     clearPointer();
     pointerX = pointerY = 0;
+    fovKick = 0;
+    travel = 0;
+    lastTargetProgress = targetProgress;
     // Reduced motion is a static, composed hero view, including at deep links.
     if (reduced.matches) progress = 0;
     apply();
@@ -156,6 +201,7 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
     camera.aspect = innerWidth / Math.max(1, innerHeight);
     camera.fov = isCompact() ? 48 : 44;
     camera.updateProjectionMatrix();
+    if (postEnabled) post.setSize(innerWidth, innerHeight, renderer.getPixelRatio());
     world.resize(innerWidth, innerHeight, renderer.getPixelRatio(), isCompact());
     measure();
     apply();
@@ -183,6 +229,8 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
     scene.background.set(colors.bg);
     scene.fog.color.set(colors.bg);
     rim.color.set(colors.accent);
+    // Bloom reads as haze on paper-light themes, so it settles down there.
+    if (postEnabled) post.setStrength(new THREE.Color(colors.bg).getHSL({}).l > .5 ? .28 : (isCompact() ? .5 : .72));
     canvas.dataset.theme = document.documentElement.dataset.theme || 'teal';
     render();
   };
@@ -202,6 +250,7 @@ export function initScene({ onReady, onFailure, motionEnabled = true } = {}) {
       listeners.forEach(remove => remove());
       observer?.disconnect();
       world.dispose();
+      post.dispose();
       environment.dispose();
       scene.environment = null;
       renderer.renderLists.dispose();

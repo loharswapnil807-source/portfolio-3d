@@ -106,6 +106,7 @@ export function createSiliconWorld({ colors, compact = false }) {
   const light = trackMaterial(new THREE.MeshBasicMaterial({ color: colors.highlight, toneMapped: false }));
   const clock = { value: 0 };
   const lineColor = { value: new THREE.Color(colors.highlight) };
+  const traceColor = new THREE.Color(colors.accent);
   const streamMaterial = (glow) => trackMaterial(new THREE.ShaderMaterial({
     uniforms: { uTime: clock, uColor: lineColor, uGlow: { value: glow } },
     vertexShader: lineVertex, fragmentShader: lineFragment,
@@ -161,14 +162,19 @@ export function createSiliconWorld({ colors, compact = false }) {
   const haloMesh = mesh(combineTubes(curves, .048), halos);
 
   // Transition gates give the scroll camera physical thresholds to pass through.
+  // Each light ring owns its material so it can flare as the camera approaches.
   const gateGeometry = trackGeometry(new THREE.TorusGeometry(5.8, .1, 8, 100));
   const gateLightGeometry = trackGeometry(new THREE.TorusGeometry(5.65, .017, 4, 100));
+  const gates = [];
   for (const z of [-14, -24, -53, -94]) {
     const gate = new THREE.Group();
     gate.position.set(2, .2, z);
     gate.rotation.y = -.16;
-    gate.add(new THREE.Mesh(gateGeometry, metal), new THREE.Mesh(gateLightGeometry, light));
+    const ringMaterial = trackMaterial(new THREE.MeshBasicMaterial({ color: colors.highlight, toneMapped: false }));
+    const ring = new THREE.Mesh(gateLightGeometry, ringMaterial);
+    gate.add(new THREE.Mesh(gateGeometry, metal), ring);
     group.add(gate);
+    gates.push({ ring, material: ringMaterial, z });
   }
 
   // Instanced silicon city: two precisely spaced banks and a clear central aisle.
@@ -194,6 +200,15 @@ export function createSiliconWorld({ colors, compact = false }) {
     dummy.updateMatrix(); ports.setMatrixAt(i, dummy.matrix);
   }
   group.add(towers, caps, ports);
+  // Port LEDs breathe and blink so the banks feel inhabited, not static.
+  const portActivity = new Float32Array(180);
+  const ledColor = new THREE.Color();
+  for (let i = 0; i < 180; i += 1) {
+    portActivity[i] = random(i + 909);
+    ports.setColorAt(i, ledColor.setScalar(.55 + portActivity[i] * .4));
+  }
+  if (ports.instanceColor) ports.instanceColor.needsUpdate = true;
+  let ledFrame = 0;
   const floor = mesh(new THREE.PlaneGeometry(60, 150), ceramic);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(2, -4.08, -48);
@@ -206,7 +221,34 @@ export function createSiliconWorld({ colors, compact = false }) {
   }
   const traceGeometry = trackGeometry(new THREE.BufferGeometry());
   traceGeometry.setAttribute('position', new THREE.Float32BufferAttribute(traces, 3));
-  const traceMaterial = trackMaterial(new THREE.LineBasicMaterial({ color: colors.accent, transparent: true, opacity: .14 }));
+  const traceMaterial = trackMaterial(new THREE.ShaderMaterial({
+    uniforms: { uTime: clock, uColor: { value: traceColor }, uGlow: { value: .9 } },
+    vertexShader: `
+      varying float vZ;
+      varying float vDepth;
+      void main() {
+        vZ = position.z;
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        vDepth = -view.z;
+        gl_Position = projectionMatrix * view;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uGlow;
+      uniform vec3 uColor;
+      varying float vZ;
+      varying float vDepth;
+      void main() {
+        float fade = 1.0 - smoothstep(35.0, 100.0, vDepth);
+        float packet = pow(max(0.0, sin(vZ * 0.5 + uTime * 1.6)), 26.0);
+        float wave = pow(max(0.0, sin(vZ * 0.16 - uTime * 0.8)), 8.0) * 0.5;
+        gl_FragColor = vec4(uColor * (1.0 + packet * 1.6), (0.09 + packet * 0.8 + wave) * fade * uGlow);
+      }
+    `,
+    transparent: true, depthWrite: false, toneMapped: false,
+    blending: THREE.AdditiveBlending,
+  }));
   group.add(new THREE.LineSegments(traceGeometry, traceMaterial));
 
   const core = new THREE.Group();
@@ -268,6 +310,7 @@ export function createSiliconWorld({ colors, compact = false }) {
   let hover = 0;
   let hoverTarget = 0;
   let progress = 0;
+  let gateGlow = 0;
   function setTheme(next) {
     if (disposed) return;
     const lightTheme = new THREE.Color(next.bg).getHSL({}).l > .5;
@@ -277,9 +320,11 @@ export function createSiliconWorld({ colors, compact = false }) {
     metal.envMapIntensity = lightTheme ? .7 : 1.35;
     light.color.set(next.highlight);
     lineColor.value.set(next.highlight);
-    traceMaterial.color.set(next.accent);
+    traceColor.set(next.accent);
+    gates.forEach((gate) => gate.material.color.set(next.highlight));
     streams.blending = halos.blending = lightTheme ? THREE.NormalBlending : THREE.AdditiveBlending;
-    streams.needsUpdate = halos.needsUpdate = true;
+    traceMaterial.blending = lightTheme ? THREE.NormalBlending : THREE.AdditiveBlending;
+    streams.needsUpdate = halos.needsUpdate = traceMaterial.needsUpdate = true;
   }
   function resize(width, height, dpr, isCompact) {
     if (disposed) return;
@@ -288,7 +333,7 @@ export function createSiliconWorld({ colors, compact = false }) {
     particleMaterial.uniforms.uDpr.value = Math.min(dpr, lowPower ? 1.5 : 2);
     haloMesh.visible = !lowPower;
   }
-  function update(time, delta = 0) {
+  function update(time, delta = 0, cameraZ = null) {
     if (disposed) return;
     clock.value = time;
     hover += (hoverTarget - hover) * (1 - Math.exp(-5 * delta));
@@ -297,8 +342,32 @@ export function createSiliconWorld({ colors, compact = false }) {
     portalLayers.forEach((layer, i) => {
       layer.position.z = -i * .24 - Math.sin(time * .4 + i * .5) * .07;
     });
-    core.rotation.y = .3 + time * .06;
-    wafers.forEach((wafer, i) => { wafer.position.y = (i - 2) * (.58 + Math.sin(time * .4) * .04 + hover * .1); });
+    // Gates flare as the camera approaches and settle after it passes.
+    if (Number.isFinite(cameraZ)) {
+      gateGlow = 0;
+      for (const gate of gates) {
+        const near = clamp(1 - Math.abs(cameraZ - gate.z) / 13, 0, 1);
+        const flare = near * near;
+        gateGlow = Math.max(gateGlow, flare);
+        gate.material.color.copy(lineColor.value).multiplyScalar(.5 + flare * 2.2);
+        gate.ring.scale.setScalar(1 + flare * .05);
+      }
+    }
+    // Port LEDs: a few hard blinkers over a field of slow breathers.
+    if ((ledFrame++ & (lowPower ? 3 : 1)) === 0) {
+      for (let i = 0; i < 180; i += 1) {
+        const seed = portActivity[i];
+        const level = seed > .82
+          ? .3 + .7 * (Math.sin(time * (1.6 + seed * 3) + i) > .1 ? 1 : 0)
+          : .55 + .35 * Math.sin(time * .8 + seed * 20);
+        ports.setColorAt(i, ledColor.setScalar(level));
+      }
+      if (ports.instanceColor) ports.instanceColor.needsUpdate = true;
+    }
+    // The processor core responds as the Research chapter approaches.
+    const research = Math.pow(clamp(1 - Math.abs(progress - 3) / .8, 0, 1), 2);
+    core.rotation.y = .3 + time * (.06 + research * .16);
+    wafers.forEach((wafer, i) => { wafer.position.y = (i - 2) * (.58 + Math.sin(time * .4) * .04 + hover * .1 + research * .12); });
   }
   setTheme(colors);
   resize(1440, 900, 1, compact);
@@ -309,6 +378,7 @@ export function createSiliconWorld({ colors, compact = false }) {
     resetInteraction() { hover = 0; hoverTarget = 0; },
     get progress() { return progress; },
     get hoverStrength() { return hover; },
+    get gateGlow() { return gateGlow; },
     get particleCount() { return lowPower ? 440 : 1100; },
     dispose() {
       if (disposed) return;

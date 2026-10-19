@@ -27,7 +27,8 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://unpkg.com/three@0.176.0/build/three.module.js"
+          "three": "https://unpkg.com/three@0.176.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.176.0/examples/jsm/"
         }
       }
     </script>
@@ -104,7 +105,7 @@
              <div class="selected-work-grid">
                <a class="selected-work-card project--bakery" href="#project-sweets-title"><span>A / HTML + CSS</span><span class="selected-work-symbol" aria-hidden="true">✳</span><strong>Swapnil's Sweets</strong><small>Warm, multi-page storefront</small><span class="selected-work-open" aria-hidden="true">Explore project ↗</span></a>
                <a class="selected-work-card project--terminal" href="#project-terminal-title"><span>B / C</span><span class="selected-work-symbol" aria-hidden="true">&gt;_</span><strong>Terminal Game</strong><small>Input, state, and render loop</small><span class="selected-work-open" aria-hidden="true">Explore project ↗</span></a>
-               <a class="selected-work-card project--bunk" href="#project-bunk-title"><span>C / C++ + OOP</span><span class="selected-work-symbol" aria-hidden="true">{ }</span><strong>Bunk Tracker</strong><small>Classroom escape &amp; quiz game</small><span class="selected-work-open" aria-hidden="true">Explore project ↗</span></a>
+               <a class="selected-work-card project--bunk" href="#project-bunk-title"><span>C / C++ + OOP</span><span class="selected-work-symbol" aria-hidden="true">{ }</span><strong>Escape the Maze</strong><small>Classroom escape &amp; quiz game</small><span class="selected-work-open" aria-hidden="true">Explore project ↗</span></a>
                <a class="selected-work-card project--environment" href="#project-environment-title"><span>D / Computer graphics</span><span class="selected-work-symbol" aria-hidden="true">⌘</span><strong>Environment Simulator</strong><small>Plant, nurture, and harvest</small><span class="selected-work-open" aria-hidden="true">Explore project ↗</span></a>
              </div>
            </div>
@@ -235,12 +236,12 @@
                <article class="project-chapter project--bunk" data-project aria-labelledby="project-bunk-title">
                  <figure class="project-stage project-stage--gallery" aria-label="Screenshots from the C++ classroom OOP game">
                    <div class="project-gallery">
-                     <a class="screenshot-panel" href="assets/bunk-tracker-terminal.jpg" data-preview data-caption="Bunk Tracker — terminal quiz and final question" aria-label="Enlarge Bunk Tracker terminal quiz screenshot">
+                     <a class="screenshot-panel" href="assets/bunk-tracker-terminal.jpg" data-preview data-caption="Escape the Maze — terminal quiz and final question" aria-label="Enlarge Escape the Maze terminal quiz screenshot">
                        <span class="screenshot-heading"><span>01 / Terminal quiz</span><span aria-hidden="true">↗</span></span>
                        <img src="assets/bunk-tracker-terminal.jpg" alt="C++ classroom game terminal output showing a final question" width="780" height="560" loading="lazy" decoding="async">
                        <span class="screenshot-note">Questions, progress &amp; game state</span>
                      </a>
-                     <a class="screenshot-panel screenshot-panel--alternate" href="assets/bunk-tracker-map.jpg" data-preview data-caption="Bunk Tracker — classroom map with player and question locations" aria-label="Enlarge Bunk Tracker classroom map screenshot">
+                     <a class="screenshot-panel screenshot-panel--alternate" href="assets/bunk-tracker-map.jpg" data-preview data-caption="Escape the Maze — classroom map with player and question locations" aria-label="Enlarge Escape the Maze classroom map screenshot">
                        <span class="screenshot-heading"><span>02 / Classroom map</span><span aria-hidden="true">↗</span></span>
                        <img src="assets/bunk-tracker-map.jpg" alt="Classroom map for the C++ OOP game with player and question positions" width="700" height="500" loading="lazy" decoding="async">
                        <span class="screenshot-note">Player position &amp; escape route</span>
@@ -250,7 +251,7 @@
                 </figure>
                 <div class="project-copy">
                    <span class="project-number">C / OOP Microproject</span>
-                  <h3 id="project-bunk-title">Bunk Tracker</h3>
+                  <h3 id="project-bunk-title">Escape the Maze</h3>
                    <p>A C++ classroom escape/quiz game. The supplied source and screenshots use rooms, keys, questions, inheritance, polymorphism, and an escape objective to turn OOP concepts into a playable system.</p>
                    <ul class="project-tags"><li>C++</li><li>OOP</li><li>Classes</li><li>Inheritance</li></ul>
                    <p class="project-learning"><strong>What I learned:</strong> how inheritance and polymorphism can model game objects without flattening their responsibilities.</p>
@@ -285,11 +286,20 @@
                </article>
 
                <article class="project-chapter project--stickman" data-project aria-labelledby="project-stickman-title">
-                 <figure class="project-stage" aria-label="Screenshot from Stickman Typing Fighter">
-                   <a class="project-photo-link" href="assets/stickman-typing-fighter.png" data-preview data-caption="Stickman Typing Fighter — falling letters and fight scene" aria-label="Enlarge Stickman Typing Fighter gameplay screenshot">
-                     <img src="assets/stickman-typing-fighter.png" alt="Stickman Typing Fighter gameplay screen with a falling letter and fight scene" width="1362" height="598" loading="lazy" decoding="async">
-                   </a>
-                   <figcaption><span>Gameplay screenshot — Stickman Typing Fighter</span><span>HTML / CSS / JS / E · completed</span></figcaption>
+                 <figure class="project-stage project-stage--gallery" aria-label="Screenshots from Stickman Typing Fighter">
+                   <div class="project-gallery">
+                     <a class="screenshot-panel" href="assets/stickman-home.png" data-preview data-caption="Stickman Typing Fighter — Paper Fury home screen" aria-label="Enlarge Stickman Typing Fighter home screen">
+                       <span class="screenshot-heading"><span>01 / Home screen</span><span aria-hidden="true">↗</span></span>
+                       <img src="assets/stickman-home.png" alt="Paper Fury home screen with two torn-paper stick fighters, the large title Paper Fury, and a Let's make a scene button" width="1342" height="767" loading="lazy" decoding="async">
+                       <span class="screenshot-note">Arcade / 3 worlds / 9 waves</span>
+                     </a>
+                     <a class="screenshot-panel screenshot-panel--alternate" href="assets/stickman-fight-scene.png" data-preview data-caption="Stickman Typing Fighter — fight scene with typing attack panel" aria-label="Enlarge Stickman Typing Fighter fight scene">
+                       <span class="screenshot-heading"><span>02 / Fight scene</span><span aria-hidden="true">↗</span></span>
+                       <img src="assets/stickman-fight-scene.png" alt="Paper Fury fight scene with three stick fighters, health bars, a style meter, and the PUNCH typing attack panel" width="1341" height="750" loading="lazy" decoding="async">
+                       <span class="screenshot-note">Type to attack / style meter</span>
+                     </a>
+                   </div>
+                   <figcaption><span>Two views of the typing brawler</span><span>Click either image to expand</span></figcaption>
                  </figure>
                  <div class="project-copy">
                    <span class="project-number">E / Browser Game</span>

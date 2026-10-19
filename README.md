@@ -29,8 +29,10 @@ The current frontend takes its visual direction from the **8bit.ai** recording i
 ## Scene architecture
 
 - `src/scene.js`: renderer, lighting, environment map, measured section anchors, camera, one render loop, media queries, visibility/BFCache handling, and disposal.
+- `src/postfx.js`: HDR bloom chain (render → UnrealBloom → tone map → vignette/grain finish) through `EffectComposer`. Compact devices get a runtime frame-time probe that drops back to direct rendering if the device cannot keep up.
+- `src/atmosphere.js`: pure, test-driven fog and light-energy curves keyed to the five sections.
 - `src/journey.js`: deterministic camera stops and section-progress interpolation. Separate framing keeps the mobile aperture above the copy.
-- `src/silicon-world.js`: reusable procedural meshes, instanced silicon banks, stream shaders, particles, palette changes, and owned-resource cleanup.
+- `src/silicon-world.js`: reusable procedural meshes, instanced silicon banks, stream shaders, particles, palette changes, and owned-resource cleanup. Gate rings flare as the camera approaches, floor traces carry traveling data packets, port LEDs breathe, and the processor core responds near Research.
 - `src/interactions.js`: screenshot previews, image arrivals, and cursor/card interaction.
 
 DPR is capped at 2 desktop / 1.5 mobile. Mobile reduces particles from 1,100 to 440 and omits the wider stream halos. Reduced motion renders a static composition; manual pause stops the render loop. Context loss or unavailable WebGL leaves the static document usable. No-JavaScript navigation and direct screenshot links remain available.

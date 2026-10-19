@@ -229,3 +229,43 @@ This frontend redesign supersedes Ember Chrysalis. The user requested a substant
 - Real-device Safari/Firefox/iOS/Android, manual screen-reader use, and hardware frame-rate testing remain open. SwiftShader checks establish rendering correctness, not device FPS.
 - The contact form still opens an email draft; missing public C/C++ source links and the Terminal Game diagram are preserved as requested.
 - Verification was completed locally before committing. The GitHub Pages deployment requires pushing the update to the deployment branch.
+
+## Current update — cinematic pass: HDR bloom, world life, camera weight (2026-10-19)
+
+This update builds on the Silicon Journey base rather than replacing it. The HTML content, section anchors, journey stops, theme system, fallback lifecycle, and disposal discipline are unchanged.
+
+### Delivered behavior
+
+- **Post-processing** (`src/postfx.js`): HDR bloom chain (Render → UnrealBloom → OutputPass → vignette/grain finish) via `EffectComposer` with half-float targets. Luminous data paths, gate rings, portal outline, and port LEDs now genuinely glow. Bloom strength drops to .28 on paper-light themes (it reads as haze there) and starts lower (.5) on compact screens.
+- **Compact-device probe**: the first 90 compact frames measure real frame time; sustained sub-24 FPS drops the composer permanently for that session (`data-bloom="off"`) and returns to direct rendering. Desktop always keeps bloom.
+- **Whole-frame diagnostics**: `renderer.info.autoReset` is off with an explicit per-frame reset, so `data-drawcalls`/`data-triangles` report the true cost of the full pass chain, not just the final fullscreen quad. Measured: 35–48 draw calls, ≤69k triangles at 1440×900 with SwiftShader (budget <90k triangles unchanged).
+- **World life** (`src/silicon-world.js`): each gate's light ring owns its material and flares (color ×2.7, slight scale) as the camera approaches within ~13 units; floor circuit traces became a shader with traveling data packets and a slow wave; the 180 port LEDs breathe with a few hard blinkers (per-instance color, throttled on low power); the processor core spins faster and spreads its wafers as the Research chapter approaches.
+- **Section atmosphere** (`src/atmosphere.js`): pure, test-driven fog-density and light-energy curves keyed to the five sections. Fog tightens through Work and Contact, opens at Research; rim/ambient energy shift with it.
+- **Camera weight** (`src/scene.js`): scroll velocity adds a damped FOV kick (≤3.2°) and a banking roll (≤~1°), plus a small pointer counter-roll. Static/paused frames reset to a neutral composition.
+- No-build path: `index.html` import map now also maps `three/addons/` to unpkg for the post-processing modules.
+
+### Defects found during verification and fixed
+
+- The composer's final pass made `renderer.info` report 1 draw call / 1 triangle per frame, destroying the smoke suite's budget signal. Fixed with `autoReset=false` + explicit reset.
+- The QA driver's `scrollIntoView()` never moved the page under SwiftShader (CSS smooth-scroll starves on a saturated main thread); the in-repo smoke suite already used `behavior:'instant'`. The driver now does too, and waits on `data-journey` convergence.
+- Fixed-port CDP (`--remote-debugging-port=92222`) never binds on this host; `--remote-debugging-port=0` + reading `DevToolsActivePort` works. Recorded so future QA runs don't rediscover it.
+
+### Checks actually run (2026-10-19)
+
+- `node --test tests/*.test.js` — **12 passing** (9 prior + new atmosphere endpoint/bounds/reversibility and gate-flare tests). Exit 0 on final code.
+- `node --check` every `main.js`, `src/*.js`, `tests/*.js|mjs` — PASS. `npm run build` — PASS (both HTML entries; scene chunk 535 kB minified / 135 kB gzip, +23 kB for post-processing).
+- Custom CDP QA (Windows Chrome 155 headless, SwiftShader) against the production build at `127.0.0.1:4173`: scene reaches `ready` with `data-bloom=on`, **zero console errors**, journey 0.000 → 0.979 → 1.970 → 2.970 → 4 through the sections and back to 0 on reverse scroll; all eight 1440×900 screenshots captured and visually inspected (hero bloom, violet recolor, Work gate flare, Research core, Contact atmosphere); all frames non-blank by luminance-variance check.
+- The embedded preview-panel browser cannot create WebGL on this host (Intel driver `BindToCurrentSequence failed`); the static fallback engaged correctly there — an accidental but genuine re-verification of the failure path.
+
+### Remaining limits / next concrete check
+
+- The repo's Playwright `tests/browser-smoke.mjs` suite could not run (no Playwright installation on this host); the CDP driver covers scene boot, journey, themes, screenshots, and console health but is narrower than the in-repo suite (no mobile-width matrix, context-loss, or image-preview groups this round).
+- One repeat QA run hit its 240 s watchdog under SwiftShader variance; the suite passed cleanly on the previous run with identical build output.
+- Bloom cost on real mobile GPUs is unmeasured; the runtime FPS probe is the mitigation, not a measurement. Real-device checks remain open as before.
+
+### Content refresh — Stickman screenshots and project rename (2026-10-20)
+
+- Replaced the single Stickman Typing Fighter screenshot with two owner-supplied screenshots: the Paper Fury home screen (`stickman-home.png`, 1342×767) and a fight scene with the typing attack panel (`stickman-fight-scene.png`, 1341×750), presented in the same paired-gallery pattern as Bunk Tracker and Environment Simulator. Files live in both `public/assets/` and root `assets/` so built and no-build serving both work.
+- Removed the superseded `stickman-typing-fighter.png` and the previously unreferenced `stickman-fight.png` from both asset directories; no source reference remained (verified by grep, exit 1).
+- Owner renamed the Bunk Tracker project to **Escape the Maze**; display text, preview captions, alt/aria text, the work index card, and the résumé entry were updated. Internal ids/classes (`project-bunk-title`, `project--bunk`) and image filenames stay stable so anchors, CSS, and the smoke suite keep working.
+- Checks: `node --test` 12/12 (exit 0); `npm run build` PASS; `git diff --check` PASS; focused CDP check against the production build confirms both new images decode at full size with zero legacy references, and the gallery layout was visually inspected.
