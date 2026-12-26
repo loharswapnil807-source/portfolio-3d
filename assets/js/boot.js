@@ -271,6 +271,347 @@ addEventListener('keydown', (e) => {
   }
 });
 
+/* ---------- copy email (§5.6 state matrix: loading -> success/error) ---------- */
+const copyBtn = document.getElementById('copy-email');
+const copyLabel = document.getElementById('copy-label');
+async function copyEmail() {
+  if (!copyBtn || copyBtn.getAttribute('aria-busy') === 'true') return;
+  const email = 'loharswapnil807@gmail.com';
+  copyBtn.setAttribute('aria-busy', 'true');
+  copyBtn.classList.remove('is-success', 'is-error');
+  copyLabel.textContent = 'WORKING…';
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(email);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = email;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (!ok) throw new Error('copy failed');
+    }
+    copyLabel.textContent = 'COPIED';
+    copyBtn.classList.add('is-success');
+    window.__p3Sound.confirm();
+  } catch {
+    copyLabel.textContent = 'FAILED';
+    copyBtn.classList.add('is-error');
+    window.__p3Sound.error();
+  }
+  setTimeout(() => {
+    copyLabel.textContent = 'COPY';
+    copyBtn.classList.remove('is-success', 'is-error');
+    copyBtn.removeAttribute('aria-busy');
+  }, 1600);
+}
+copyBtn?.addEventListener('click', copyEmail);
+
+/* ---------- GSoC timeline runtime states (§3.8, truthful dates) ---------- */
+{
+  const tl = document.getElementById('gsoc-timeline');
+  if (tl) {
+    const now = new Date();
+    const parse = (s) => new Date(`${s}T23:59:59+05:30`);
+    const nodes = [...tl.querySelectorAll('.tl-node')];
+    let firstStart = null, lastEnd = null;
+    nodes.forEach((node) => {
+      const raw = node.dataset.date || '';
+      const [a, b] = raw.split('/');
+      const start = parse(a);
+      const end = b ? parse(b) : start;
+      if (!firstStart) firstStart = start;
+      lastEnd = end;
+      if (end < now) node.classList.add('is-past');
+      else if (start <= now && now <= end) node.classList.add('is-current');
+    });
+    if (firstStart && lastEnd && lastEnd > firstStart) {
+      const frac = Math.min(1, Math.max(0, (now - firstStart) / (lastEnd - firstStart)));
+      tl.style.setProperty('--tl-progress', `${(frac * 100).toFixed(1)}%`);
+    }
+  }
+}
+
+/* ---------- terminal (§3.9 static lines + §5.9 A4 working input) ---------- */
+const termOutput = document.getElementById('term-output');
+const termForm = document.getElementById('term-form');
+const termInput = document.getElementById('term-input');
+const POINTS_LOCAL = { full: 6000, reduced: 3000, static: 0 };
+
+function printLine(text, cls = '') {
+  if (!termOutput) return null;
+  const p = document.createElement('p');
+  p.className = `term-line ${cls}`.trim();
+  p.textContent = text;
+  termOutput.appendChild(p);
+  termOutput.scrollTop = termOutput.scrollHeight;
+  return p;
+}
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  return true;
+}
+
+/* gravity (A5) */
+let gravityActive = false;
+let gravityRaf = 0;
+const gravityState = new Map();
+function gravityReset() {
+  cancelAnimationFrame(gravityRaf);
+  gravityActive = false;
+  gravityState.forEach((st) => {
+    st.el.style.transition = 'transform .6s cubic-bezier(.22,1,.36,1), opacity .6s';
+    st.el.style.transform = '';
+    st.el.style.opacity = '';
+  });
+  gravityState.clear();
+  const rb = document.getElementById('gravity-reset');
+  if (rb) rb.hidden = true;
+}
+function gravityFlip() {
+  if (reducedMotion) { printLine('GRAVITY: OFF (REDUCED MOTION)'); return; }
+  if (gravityActive) { printLine('gravity already on — reset to restore.'); return; }
+  const targets = [...document.querySelectorAll('.index-row, #paper-panel, .terminal, .fact-rail, .panel-figure, .stack-group')].slice(0, 18);
+  if (!targets.length) { printLine('GRAVITY: NOTHING TO DROP.'); return; }
+  gravityActive = true;
+  document.getElementById('gravity-reset')?.removeAttribute('hidden');
+  const items = targets.map((el, i) => {
+    const floor = 320 + (i % 6) * 46 + Math.random() * 60;
+    gravityState.set(el, { el, y: 0, vy: 0, rot: 0, vr: (Math.random() - 0.5) * 2, floor, bounces: 0 });
+    el.style.transition = 'none';
+    return gravityState.get(el);
+  });
+  let last = performance.now();
+  const step = (now) => {
+    if (!gravityActive) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    let moving = false;
+    for (const it of items) {
+      if (it.bounces >= 3 && Math.abs(it.vy) < 24) {
+        it.el.style.transform = `translateY(${it.y}px) rotate(${it.rot}deg)`;
+        continue;
+      }
+      moving = true;
+      it.vy += 1900 * dt;
+      it.y += it.vy * dt;
+      it.rot += it.vr * dt * 8;
+      it.rot = Math.max(-8, Math.min(8, it.rot));
+      if (it.y >= it.floor) {
+        it.y = it.floor;
+        it.vy = -it.vy * 0.42;
+        it.vr *= 0.5;
+        it.bounces += 1;
+        if (Math.abs(it.vy) < 28) it.vy = 0;
+      }
+      it.el.style.transform = `translateY(${it.y}px) rotate(${it.rot}deg)`;
+    }
+    if (moving) gravityRaf = requestAnimationFrame(step);
+  };
+  gravityRaf = requestAnimationFrame(step);
+  printLine('gravity on. type reset, or press ESC / RESET GRAVITY.');
+}
+document.getElementById('gravity-reset')?.addEventListener('click', () => {
+  gravityReset();
+  printLine('gravity reset. everything back where it belongs.');
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && gravityActive) gravityReset();
+});
+
+/* barrel roll (A6) */
+function barrelRoll() {
+  if (reducedMotion) { printLine('ROLL: REFUSED (REDUCED MOTION)'); return; }
+  const main = document.querySelector('main');
+  if (!main || main.dataset.rolling) return;
+  main.dataset.rolling = '1';
+  printLine('roll.');
+  main.animate(
+    [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+    { duration: 4000, easing: 'cubic-bezier(.65,0,.35,1)' },
+  ).finished.then(() => { delete main.dataset.rolling; }).catch(() => { delete main.dataset.rolling; });
+}
+
+const COMMANDS = ['help', 'work', 'research', 'gsoc', 'contact', 'clear', 'gravity', 'roll', 'sound', 'whoami --field', 'sudo hire-swapnil', 'reset'];
+const history = [];
+let histIdx = -1;
+
+function runCommand(raw) {
+  const cmd = (raw || '').trim().toLowerCase();
+  if (!cmd) return;
+  printLine(`> ${raw.trim()}`);
+  history.unshift(raw.trim());
+  if (history.length > 50) history.pop();
+  histIdx = -1;
+  if (cmd === 'clear') {
+    if (termOutput) termOutput.innerHTML = '';
+    printLine('> cleared. try help.');
+    return;
+  }
+  if (cmd === 'reset') {
+    if (gravityActive) { gravityReset(); printLine('gravity reset.'); }
+    else printLine('nothing to reset. gravity is off.');
+    return;
+  }
+  if (cmd === 'help') {
+    printLine('commands: help · work · research · gsoc · contact · clear · gravity · roll · sound · whoami --field · sudo hire-swapnil · reset');
+    return;
+  }
+  if (['work', 'research', 'gsoc', 'contact'].includes(cmd)) {
+    printLine(`opening #${cmd} …`);
+    scrollToId(cmd);
+    window.__p3Sound.confirm();
+    return;
+  }
+  if (cmd === 'gravity') { gravityFlip(); return; }
+  if (cmd === 'roll') { barrelRoll(); return; }
+  if (cmd === 'sound') {
+    const on = window.__p3Sound.toggle();
+    printLine(`sound: ${on ? 'ON' : 'OFF'}`);
+    return;
+  }
+  if (cmd === 'whoami --field' || cmd === 'whoami') {
+    const t = window.__portfolioTier || tier;
+    printLine(`swapnil.lohar — solapur, in · field tier: ${t.toUpperCase()} · ${POINTS_LOCAL[t] || 0} points`);
+    if (cmd === 'whoami --field') dispatchEvent(new CustomEvent('p3:wordmark'));
+    return;
+  }
+  if (cmd === 'sudo hire-swapnil') {
+    printLine('permission granted.');
+    printLine('loharswapnil807@gmail.com · github.com/loharswapnil807-source');
+    window.__p3Sound.confirm();
+    scrollToId('contact');
+    return;
+  }
+  printLine(`unknown command: ${cmd} — try help`);
+  window.__p3Sound.error();
+}
+
+termForm?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = termInput.value;
+  termInput.value = '';
+  runCommand(v);
+  termInput.focus();
+});
+termInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (histIdx < history.length - 1) { histIdx += 1; termInput.value = history[histIdx] || ''; }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (histIdx > 0) { histIdx -= 1; termInput.value = history[histIdx] || ''; }
+    else { histIdx = -1; termInput.value = ''; }
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    const cur = termInput.value.toLowerCase();
+    if (!cur) return;
+    const matches = COMMANDS.filter((c) => c.startsWith(cur));
+    if (matches.length === 1) termInput.value = matches[0];
+    else if (matches.length > 1) {
+      let prefix = matches[0];
+      for (const m of matches) {
+        let i = 0;
+        while (i < prefix.length && prefix[i] === m[i]) i += 1;
+        prefix = prefix.slice(0, i);
+      }
+      termInput.value = prefix;
+      printLine(matches.join(' · '));
+    }
+  }
+});
+document.querySelectorAll('.term-buttons button[data-cmd]').forEach((b) => {
+  b.addEventListener('click', () => runCommand(b.dataset.cmd));
+});
+
+/* terminal intro typing (§3.9): once, skippable, instant under reduced motion */
+{
+  const lines = termOutput ? [...termOutput.querySelectorAll('.term-line')] : [];
+  let skipTyping = false;
+  if (termOutput && !reducedMotion && lines.length) {
+    const rich = lines.map((l) => !!l.querySelector('a, button'));
+    const finals = lines.map((l) => ({ html: l.innerHTML, text: l.textContent }));
+    lines.forEach((l, i) => { if (!rich[i]) l.textContent = ''; else l.style.opacity = '0'; });
+    const finishAll = () => {
+      lines.forEach((l, i) => { l.innerHTML = finals[i].html; l.style.opacity = ''; });
+    };
+    const termEl = document.getElementById('terminal');
+    termEl?.addEventListener('pointerdown', () => { skipTyping = true; }, { once: true });
+    new IntersectionObserver((es, ob) => {
+      if (!es[0].isIntersecting) return;
+      ob.disconnect();
+      (async () => {
+        for (let i = 0; i < lines.length; i++) {
+          if (skipTyping) { finishAll(); return; }
+          const line = lines[i];
+          if (rich[i]) {
+            line.style.opacity = '';
+            await new Promise((r) => setTimeout(r, 120));
+            continue;
+          }
+          const text = finals[i].text;
+          for (let c = 1; c <= text.length; c++) {
+            if (skipTyping) { finishAll(); return; }
+            line.textContent = text.slice(0, c);
+            await new Promise((r) => setTimeout(r, 28));
+          }
+        }
+      })();
+    }, { threshold: 0.3 }).observe(termOutput);
+  }
+}
+
+/* Konami code -> gravity (A5) */
+{
+  const SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let pos = 0;
+  addEventListener('keydown', (e) => {
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    pos = k === SEQ[pos] ? pos + 1 : (k === SEQ[0] ? 1 : 0);
+    if (pos === SEQ.length) { pos = 0; gravityFlip(); }
+  });
+}
+
+/* evasive HIRE SOMEONE ELSE button (A7): dodges mouse 3x, then surrenders */
+{
+  const btn = document.getElementById('evasive-button');
+  if (btn && !reducedMotion) {
+    let dodges = 0;
+    let surrendered = false;
+    let dodgeX = 0, dodgeY = 0;
+    const surrender = () => {
+      surrendered = true;
+      btn.textContent = 'FINE. HIRE SWAPNIL.';
+      btn.style.transform = '';
+      dodgeX = 0; dodgeY = 0;
+      window.__p3Sound?.confirm();
+    };
+    btn.addEventListener('pointerenter', (e) => {
+      if (surrendered || e.pointerType !== 'mouse') return;
+      dodges += 1;
+      if (dodges >= 3) { surrender(); return; }
+      const r = btn.getBoundingClientRect(); // includes current transform
+      const roomR = innerWidth - r.right - 12;
+      const roomL = r.left - 12;
+      const dir = roomR >= roomL ? 1 : -1;
+      const room = dir > 0 ? roomR : roomL;
+      if (room < 28) { surrender(); return; } // nowhere to run: concede early
+      const mag = Math.min(room, 44 + Math.random() * 64, 120);
+      let dy = (Math.random() - 0.5) * 56;
+      if (r.top + dy < 76) dy = 76 - r.top;
+      if (r.bottom + dy > innerHeight - 8) dy = innerHeight - 8 - r.bottom;
+      dodgeX += dir * mag;
+      dodgeY += dy;
+      btn.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
+      btn.style.transform = `translate(${dodgeX}px, ${dodgeY}px)`;
+    });
+  }
+}
+
 /* ---------- console greeting (§3.12, truthful) ---------- */
 console.log(
   '%cSL—26\n%cportfolio-3d · field tier: %s · no trackers · view source, steal the system.',

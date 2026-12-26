@@ -337,5 +337,62 @@ export function initMotion() {
     }, { passive: true });
   }
 
+  /* ---------- A1: name folds like paper on hero exit (§5.9) ---------- */
+  {
+    const mm = gsap.matchMedia();
+    const fold = (targets) => gsap.to(targets, {
+      rotationX: -72, transformOrigin: '50% 0%', stagger: 0.06, ease: 'none',
+      scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true },
+    });
+    mm.add('(min-width: 640px)', () => fold(gsap.utils.toArray('.name-line')));
+    mm.add('(max-width: 639px)', () => fold(gsap.utils.toArray('.name-line--2')));
+  }
+
+  /* ---------- A2: cursor stamps Paper Fury words (§5.9) ---------- */
+  if (finePointer) {
+    const trail = document.getElementById('word-trail');
+    const WORDS = ['HIT', 'JAB', 'ZIP', 'SNAP', 'FLASH', 'STRIKE', 'COMBO', 'DASH'];
+    if (trail) {
+      let heroVis = true, workVis = false;
+      const watch = (id, set) => {
+        const el = document.getElementById(id);
+        if (el) new IntersectionObserver((es) => set(es[0].isIntersecting), { threshold: 0.05 }).observe(el);
+      };
+      watch('hero', (v) => { heroVis = v; });
+      watch('work', (v) => { workVis = v; });
+      const pool = [];
+      let lastX = null, lastY = null, acc = 0;
+      const stamp = (x, y) => {
+        let slot = pool.find((p) => !p.busy);
+        if (!slot) {
+          if (pool.length >= 6) return;
+          const el = document.createElement('span');
+          trail.appendChild(el);
+          slot = { el, busy: false };
+          pool.push(slot);
+        }
+        slot.busy = true;
+        slot.el.textContent = WORDS[(Math.random() * WORDS.length) | 0];
+        slot.el.style.left = `${x + 14}px`;
+        slot.el.style.top = `${y - 10}px`;
+        gsap.fromTo(slot.el, { opacity: 1, y: 0 }, {
+          opacity: 0, y: -14, duration: 0.9, ease: 'power2.out',
+          onComplete: () => { slot.busy = false; slot.el.style.opacity = '0'; },
+        });
+      };
+      addEventListener('pointermove', (e) => {
+        if (e.target.closest && e.target.closest('input, textarea')) { lastX = e.clientX; lastY = e.clientY; return; }
+        if (lastX !== null) {
+          acc += Math.hypot(e.clientX - lastX, e.clientY - lastY);
+          if (acc >= 140) {
+            acc = 0;
+            if (heroVis || workVis) stamp(e.clientX, e.clientY);
+          }
+        }
+        lastX = e.clientX; lastY = e.clientY;
+      }, { passive: true });
+    }
+  }
+
   document.fonts.ready.then(() => ScrollTrigger.refresh());
 }
