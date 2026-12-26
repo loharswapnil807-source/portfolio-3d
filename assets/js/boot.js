@@ -31,11 +31,6 @@ document.documentElement.dataset.tier = tier;
 window.__portfolioTier = tier;
 window.__portfolioTierForced = forced;
 
-const frameField = document.getElementById('frame-field');
-const points = POINTS_BY_TIER[tier];
-const tierLabel = tier === 'static' ? 'FIELD: POSTER' : `FIELD: ${tier.toUpperCase()} · ${points} PTS`;
-const shownLabel = forced ? `${tierLabel} (FORCED)` : tierLabel;
-if (frameField) frameField.textContent = shownLabel;
 
 // Matrix intro gate: classic script tag loads before this module, so
 // window.MatrixIntro exists here. Field/planet start only after onDone.
@@ -66,22 +61,19 @@ if (tier === 'static') {
         if (poster) poster.hidden = false;
         document.documentElement.dataset.tier = 'static';
         window.__portfolioTier = 'static';
-        if (frameField) frameField.textContent = 'FIELD: POSTER';
       });
   };
+  window.__p3StartField = loadField;
   // During the Matrix intro the planet/field must not render over it:
-  // start them only when the intro finishes (p3:ready from onDone).
-  if (introWillRun) {
-    addEventListener('p3:ready', loadField, { once: true });
-  } else if ('requestIdleCallback' in window) {
-    requestIdleCallback(loadField, { timeout: 1200 });
-  } else {
-    setTimeout(loadField, 300);
+  // onDone invokes __p3StartField; otherwise idle-start as before.
+  if (!introWillRun) {
+    if ('requestIdleCallback' in window) requestIdleCallback(loadField, { timeout: 1200 });
+    else setTimeout(loadField, 300);
   }
 }
 
 /* ---------- synthesized sound (§5.8): OFF by default, gesture-started ---------- */
-const soundState = { on: localStorage.getItem('p3-sound') === '1', ctx: null, last: 0 };
+const soundState = { on: sessionStorage.getItem('p3-sound') === '1', ctx: null, last: 0 };
 const ensureCtx = () => {
   if (!soundState.ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -118,8 +110,13 @@ window.__p3Sound = {
   error: () => tone(160, { type: 'triangle', dur: 0.14, bypassCooldown: true }),
   toggle: () => {
     soundState.on = !soundState.on;
-    localStorage.setItem('p3-sound', soundState.on ? '1' : '0');
-    if (soundState.on) { ensureCtx(); window.__p3Sound.confirm(); }
+    sessionStorage.setItem('p3-sound', soundState.on ? '1' : '0');
+    if (soundState.on) {
+      ensureCtx();
+      window.__p3Sound.confirm();
+      const hint = document.getElementById('sound-hint');
+      if (hint) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 3500); }
+    }
     syncSoundButton();
     return soundState.on;
   },
@@ -150,21 +147,50 @@ document.querySelectorAll('.nav-link, .button-primary, .text-link').forEach((el)
    hero entry (motion.js p3:ready), starts planet+field (gated above),
    and MatrixIntro itself restores body scroll. First load only via
    its session flag; reloads reveal immediately below. */
-const fireReady = () => {
-  if (window.__p3Ready) return;
+let introDone = !introWillRun;
+let planetReady = tier === 'static';
+let readyFired = false;
+const tryFireReady = (force = false) => {
+  if (readyFired || !introDone) return;
+  if (!planetReady && !force) return;
+  readyFired = true;
   window.__p3Ready = true;
   dispatchEvent(new CustomEvent('p3:ready'));
+};
+addEventListener('p3:planet-ready', () => {
+  planetReady = true;
+  onScrollFrame();
+  tryFireReady();
+});
+const armReadyFallback = () => setTimeout(() => tryFireReady(true), 900);
+const hashTargetEl = (() => {
+  if (!location.hash) return null;
+  const id = decodeURIComponent(location.hash.slice(1)).split('/')[0];
+  const el = document.getElementById(id);
+  return el && el.classList.contains('section') ? el : null;
+})();
+const landOnHash = () => {
+  // Item 5: the intro's scroll lock cancels the browser's initial anchor
+  // jump, so land explicitly (instant) once scroll is restored.
+  if (hashTargetEl) hashTargetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
 };
 if (introWillRun) {
   window.MatrixIntro.start({
     onDone: () => {
       try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
-      fireReady();
+      window.__p3StartField?.();
+      landOnHash();
+      introDone = true;
+      armReadyFallback();
+      tryFireReady();
     },
   });
 } else {
   try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
-  fireReady();
+  landOnHash();
+  introDone = true;
+  armReadyFallback();
+  tryFireReady();
 }
 
 /* ---------- load motion layer (GSAP) ---------- */
@@ -179,46 +205,30 @@ const clockFmt = new Intl.DateTimeFormat('en-GB', {
 const tickClock = () => {
   if (document.hidden) return; // pause when tab hidden (§4.6 pause rules)
   const t = 'IST ' + clockFmt.format(new Date());
-  const a = document.getElementById('frame-clock');
-  const b = document.getElementById('hero-clock');
+  const a = document.getElementById('footer-clock');
   if (a) a.textContent = t;
-  if (b) b.textContent = t;
 };
 tickClock();
 setInterval(tickClock, 1000);
 
 /* ---------- frame readouts + progress + nav state (§3.10, A3, A8) ---------- */
 const SECTION_LABELS = {
-  hero: '01 / HERO', about: '02 / ABOUT', experience: '03 / EXPERIENCE',
-  work: '04 / WORK', research: '05 / RESEARCH', stack: '06 / STACK',
-  gsoc: '07 / GSOC', contact: '08 / CONTACT',
+  hero: '01 / HERO', about: '01 / ABOUT', experience: '02 / EXPERIENCE',
+  work: '03 / WORK', research: '04 / RESEARCH', stack: '05 / STACK',
+  gsoc: '06 / GSOC', contact: '07 / CONTACT',
 };
 const frameSection = document.getElementById('frame-section');
-const frameDepth = document.getElementById('frame-depth');
 const progressFill = document.getElementById('progress-fill');
 const nav = document.getElementById('site-nav');
-const visits = {};
-const wasIn = {};
 const sectionIO = new IntersectionObserver((entries) => {
   for (const e of entries) {
+    if (!e.isIntersecting) continue;
     const id = e.target.id;
-    if (e.isIntersecting) {
-      if (!wasIn[id]) {
-        wasIn[id] = true;
-        visits[id] = (visits[id] || 0) + 1;
-        let label = SECTION_LABELS[id] || id.toUpperCase();
-        if (visits[id] === 2) label += ' — AGAIN.';
-        else if (visits[id] === 3) label += ' — STILL HERE.';
-        else if (visits[id] > 3) label += ' — LOOPING.';
-        if (frameSection) frameSection.textContent = label;
-        document.querySelectorAll('.nav-link').forEach((l) => {
-          l.classList.toggle('is-active', l.dataset.nav === id);
-        });
-        dispatchEvent(new CustomEvent('p3:nav-active', { detail: { id } }));
-      }
-    } else {
-      wasIn[id] = false;
-    }
+    if (frameSection) frameSection.textContent = SECTION_LABELS[id] || id.toUpperCase();
+    document.querySelectorAll('.nav-link').forEach((l) => {
+      l.classList.toggle('is-active', l.dataset.nav === id);
+    });
+    dispatchEvent(new CustomEvent('p3:nav-active', { detail: { id } }));
   }
 }, { threshold: 0, rootMargin: '-38% 0px -55% 0px' });
 // NOTE: spec §3.1 says threshold 0.35, but that ratio is unreachable for
@@ -234,15 +244,12 @@ const onScrollFrame = () => {
   const max = document.documentElement.scrollHeight - innerHeight;
   const pct = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
   if (progressFill) progressFill.style.transform = `scaleX(${pct})`;
-  if (frameDepth) {
-    frameDepth.textContent = `DEPTH ${Math.round(scrollY).toLocaleString('en-IN')} LINES · SIGNAL ${Math.round(pct * 100)}%`;
-  }
   if (nav) nav.classList.toggle('scrolled', scrollY > 24);
   // Planet layering fix (live review): full presence in hero, faded ghost
   // beyond it so body text stays readable at every scroll position.
   if (planetCanvas && heroEl) {
     const hp = Math.min(1, Math.max(0, scrollY / Math.max(1, heroEl.offsetHeight)));
-    planetCanvas.style.opacity = (1 - hp * 0.86).toFixed(3); // -> 0.14 ghost
+    planetCanvas.style.opacity = ((1 - hp * 0.86) * (planetReady ? 1 : 0)).toFixed(3); // -> 0.14 ghost, 0 until first frame
     planetCanvas.style.transform = `scale(${(1 - hp * 0.07).toFixed(3)})`;
     planetCanvas.style.transformOrigin = '66% 47%';
   }
@@ -309,7 +316,7 @@ async function copyEmail() {
     copyBtn.classList.add('is-success');
     window.__p3Sound.confirm();
   } catch {
-    copyLabel.textContent = 'FAILED';
+    copyLabel.textContent = 'COPY FAILED';
     copyBtn.classList.add('is-error');
     window.__p3Sound.error();
   }
@@ -317,15 +324,10 @@ async function copyEmail() {
     copyLabel.textContent = 'COPY';
     copyBtn.classList.remove('is-success', 'is-error');
     copyBtn.removeAttribute('aria-busy');
-  }, 1600);
+  }, 2000);
 }
 copyBtn?.addEventListener('click', copyEmail);
 
-/* mound transcript handoff: simulated take lands in the terminal */
-addEventListener('p3:mound-transcript', (e) => {
-  const text = e.detail && e.detail.text;
-  if (text) printLine(`mound heard: ${text}`, 'term-result');
-});
 
 /* ---------- GSoC timeline runtime states (§3.8, truthful dates) ---------- */
 {
@@ -502,7 +504,6 @@ function runCommand(raw) {
     printLine('permission granted.');
     printLine('loharswapnil807@gmail.com · github.com/loharswapnil807-source');
     window.__p3Sound.confirm();
-    scrollToId('contact');
     return;
   }
   printLine(`unknown command: ${cmd} — try help`);
@@ -592,42 +593,6 @@ document.querySelectorAll('.term-buttons button[data-cmd]').forEach((b) => {
     pos = k === SEQ[pos] ? pos + 1 : (k === SEQ[0] ? 1 : 0);
     if (pos === SEQ.length) { pos = 0; gravityFlip(); }
   });
-}
-
-/* evasive HIRE SOMEONE ELSE button (A7): dodges mouse 3x, then surrenders */
-{
-  const btn = document.getElementById('evasive-button');
-  if (btn && !reducedMotion) {
-    let dodges = 0;
-    let surrendered = false;
-    let dodgeX = 0, dodgeY = 0;
-    const surrender = () => {
-      surrendered = true;
-      btn.textContent = 'FINE. HIRE SWAPNIL.';
-      btn.style.transform = '';
-      dodgeX = 0; dodgeY = 0;
-      window.__p3Sound?.confirm();
-    };
-    btn.addEventListener('pointerenter', (e) => {
-      if (surrendered || e.pointerType !== 'mouse') return;
-      dodges += 1;
-      if (dodges >= 3) { surrender(); return; }
-      const r = btn.getBoundingClientRect(); // includes current transform
-      const roomR = innerWidth - r.right - 12;
-      const roomL = r.left - 12;
-      const dir = roomR >= roomL ? 1 : -1;
-      const room = dir > 0 ? roomR : roomL;
-      if (room < 28) { surrender(); return; } // nowhere to run: concede early
-      const mag = Math.min(room, 44 + Math.random() * 64, 120);
-      let dy = (Math.random() - 0.5) * 56;
-      if (r.top + dy < 76) dy = 76 - r.top;
-      if (r.bottom + dy > innerHeight - 8) dy = innerHeight - 8 - r.bottom;
-      dodgeX += dir * mag;
-      dodgeY += dy;
-      btn.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
-      btn.style.transform = `translate(${dodgeX}px, ${dodgeY}px)`;
-    });
-  }
 }
 
 /* ---------- console greeting (§3.12, truthful) ---------- */

@@ -30,7 +30,10 @@ function openRow(i, { focus = false, hash = true } = {}) {
     if (!reducedMotion) {
       gsap.fromTo(panel, { height: 0, opacity: 0.4 }, {
         height: panel.scrollHeight, opacity: 1, duration: 0.52, ease: 'power3.inOut',
-        onComplete: () => { panel.style.height = ''; panel.style.opacity = ''; },
+        onComplete: () => {
+          panel.style.height = ''; panel.style.opacity = '';
+          rows[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        },
       });
     }
     setColumn(i);
@@ -75,6 +78,21 @@ function closeAll() {
   });
   openIndex = -1;
   setColumn(-1);
+}
+
+// Preload panel images before expand completes (item 13).
+{
+  const workEl = document.getElementById('work');
+  if (workEl) {
+    new IntersectionObserver((es, ob) => {
+      if (!es[0].isIntersecting) return;
+      ob.disconnect();
+      document.querySelectorAll('.panel-figure img').forEach((img) => {
+        img.loading = 'eager';
+        if (img.decode) img.decode().catch(() => {});
+      });
+    }, { rootMargin: '600px' }).observe(workEl);
+  }
 }
 
 // Boot: collapse everything except a deep-linked row.

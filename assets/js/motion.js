@@ -13,6 +13,11 @@ const finePointer = matchMedia('(pointer: fine)').matches;
 const sound = () => window.__p3Sound;
 
 export function initMotion() {
+  // Hash-load landing (item 5): no scramble garbage, no sliced name.
+  const hashId = location.hash ? decodeURIComponent(location.hash.slice(1)).split('/')[0] : '';
+  const hashSectionEl = hashId ? document.getElementById(hashId) : null;
+  const hashSection = hashSectionEl && hashSectionEl.classList.contains('section') ? hashId : '';
+  if (hashSection) document.documentElement.classList.add('hash-load');
   if (reducedMotion || tier === 'static') return; // designed instant rendering
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
@@ -91,8 +96,12 @@ export function initMotion() {
     .from('.hero-status', { opacity: 0, duration: 0.5 }, 0.5)
     .from('.hero-bottom', { opacity: 0, duration: 0.5 }, 0.55);
   onReady(() => {
-    scramble(document.querySelector('.eyebrow'));
-    heroTl.play();
+    if (hashSection && hashSection !== 'hero') {
+      heroTl.progress(1); // settled name on hash landing — never sliced
+    } else {
+      scramble(document.querySelector('.eyebrow'));
+      heroTl.play();
+    }
   });
 
   /* pointer-proximity glyph weight (hero only, fine pointer, Full) */
@@ -129,6 +138,7 @@ export function initMotion() {
   document.querySelectorAll('.headline').forEach((h) => {
     const lines = h.querySelectorAll('.line-inner');
     if (!lines.length) return;
+    if (hashSection && h.closest('section')?.id === hashSection) return; // settled on hash load
     gsap.from(lines, {
       yPercent: 110, rotate: 1.2, transformOrigin: 'left top',
       duration: 0.85, ease: 'power4.out', stagger: 0.09,
@@ -156,7 +166,7 @@ export function initMotion() {
   document.querySelectorAll('.section-index').forEach((el) => {
     ScrollTrigger.create({
       trigger: el, start: 'top 88%', once: true,
-      onEnter: () => scramble(el),
+      onEnter: () => { if (!(hashSection && el.closest('section')?.id === hashSection)) scramble(el); },
     });
   });
 
@@ -251,53 +261,6 @@ export function initMotion() {
       });
       el.addEventListener('click', () => sound()?.primary());
     });
-  }
-
-  /* ---------- cursor annotation ring (§5.8, Full only) ---------- */
-  if (finePointer && tier === 'full') {
-    const ring = document.getElementById('cursor-ring');
-    const label = document.getElementById('cursor-label');
-    if (ring && label) {
-      let tx = innerWidth / 2, ty = innerHeight / 2, cx = tx, cy = ty, shown = false;
-      let typeTimer = null;
-      const typeLabel = (text) => {
-        if (typeTimer) clearInterval(typeTimer);
-        label.textContent = '';
-        if (!text) return;
-        let i = 0;
-        typeTimer = setInterval(() => {
-          i += 1;
-          label.textContent = text.slice(0, i);
-          if (i >= text.length) clearInterval(typeTimer);
-        }, 24);
-      };
-      const loop = () => {
-        cx += (tx - cx) * 0.18;
-        cy += (ty - cy) * 0.18;
-        ring.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
-        requestAnimationFrame(loop);
-      };
-      loop();
-      addEventListener('pointermove', (e) => {
-        tx = e.clientX; ty = e.clientY;
-        if (!shown) { shown = true; ring.classList.add('on'); cx = tx; cy = ty; }
-      }, { passive: true });
-      const labelFor = (el) => {
-        if (el.closest('#copy-email')) return 'COPY';
-        if (el.closest('input')) return 'TYPE';
-        if (el.closest('.index-row__head')) return 'OPEN';
-        return 'OPEN';
-      };
-      document.addEventListener('pointerover', (e) => {
-        const t = e.target.closest('a, button, input');
-        if (t) { ring.classList.add('is-open'); typeLabel(labelFor(t)); }
-      });
-      document.addEventListener('pointerout', (e) => {
-        if (e.target.closest('a, button, input')) { ring.classList.remove('is-open'); typeLabel(''); }
-      });
-      addEventListener('pointerdown', () => ring.classList.add('is-press'), { passive: true });
-      addEventListener('pointerup', () => ring.classList.remove('is-press'), { passive: true });
-    }
   }
 
   /* ---------- scroll-velocity axis breathing (§2.6, Full only) ---------- */

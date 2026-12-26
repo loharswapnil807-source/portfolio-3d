@@ -455,7 +455,7 @@ export function initField(initialTier) {
       const idx = STATE_BY_ID[e.target.id];
       if (idx === undefined) continue;
       if (wordmarkUntil && performance.now() < wordmarkUntil) continue;
-      if (idx !== ctrl.target) beginTransition(idx, 800);
+      if (idx !== ctrl.target) beginTransition(idx, 1100);
     }
   }, { threshold: 0, rootMargin: '-38% 0px -55% 0px' });
   document.querySelectorAll('main .section').forEach((s) => stateIO.observe(s));
@@ -486,8 +486,6 @@ export function initField(initialTier) {
     canvas.style.display = 'none';
     const poster = document.getElementById('field-poster');
     if (poster) poster.hidden = false;
-    const ff = document.getElementById('frame-field');
-    if (ff) ff.textContent = 'FIELD: POSTER';
     console.warn('[portfolio] field tier -> STATIC (' + reason + ')');
   }
 
@@ -520,8 +518,6 @@ export function initField(initialTier) {
     mat.uniforms.uAlpha.value = g.alpha * heroMobileBoost();
     mat.uniforms.uMorph.value = 1;
     lineMat.opacity = bundle.states[keepState].lines || 0;
-    const ff = document.getElementById('frame-field');
-    if (ff) ff.textContent = 'FIELD: REDUCED · 3000 PTS';
     console.warn('[portfolio] field tier -> REDUCED (fps guard)');
     guardStage = 1;
     frameSamples = [];

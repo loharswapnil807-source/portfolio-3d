@@ -762,8 +762,10 @@ export function initPlanet(canvas) {
   };
   resize();
 
+  let fadedScale = 1;
+  let firstFrameDone = false;
   function draw(time, par) {
-    const sceneScale = Math.min(1, quality);
+    const sceneScale = Math.min(1, quality) * fadedScale;
     const sw = Math.max(1, Math.round(width * sceneScale));
     const sh = Math.max(1, Math.round(height * sceneScale));
     if (sceneTarget.width !== sw || sceneTarget.height !== sh) sceneTarget.setSize(sw, sh);
@@ -803,6 +805,11 @@ export function initPlanet(canvas) {
     u.uRes.value.set(width, height);
     u.uCell.value = Math.max(1, Math.round(P.stippleSize * dpr));
     renderer.render(postScene, orthoCam);
+    if (!firstFrameDone) {
+      firstFrameDone = true;
+      window.__planetReady = true;
+      dispatchEvent(new CustomEvent('p3:planet-ready'));
+    }
   }
 
   /* window pointer parallax (component uses its rect; bg layer uses viewport) */
@@ -823,40 +830,30 @@ export function initPlanet(canvas) {
   let last = performance.now();
   let sampled = 0;
   let slowFrames = 0;
-  let frozen = false;
-  let frameNo = 0;
   const frame = (now) => {
     raf = 0;
-    if (document.hidden || frozen) return;
+    if (document.hidden) return;
     const raw = now - last;
     const dt = Math.min(raw / 1000, 0.05);
     last = now;
-    frameNo += 1;
-    // Faded ghost outside the hero (layering fix): render every 4th frame.
-    if (scrollY > innerHeight * 1.2 && frameNo % 4 !== 0) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
+    // Always rotating (owner note): outside the hero the belt slows to a
+    // calm drift and renders at reduced internal scale — never frozen.
+    const faded = scrollY > innerHeight * 1.2;
+    fadedScale = faded ? 0.6 : 1;
     clock += dt;
-    time += dt * P.speed;
     const idle = clock - lastPointer > 4;
     const goal = target && !idle ? target : idleDrift(clock);
     par = [approach(par[0], goal[0], dt, 1.8), approach(par[1], goal[1], dt, 1.8)];
+    time += dt * P.speed * (faded ? 0.35 : 1); // calms while reading, never stops
     if (sampled < 300 && raw < 250) {
       sampled += 1;
       if (raw > 26) slowFrames += 1;
       if (sampled % 60 === 0) {
-        if (slowFrames > 30 && quality > 0.55) quality *= 0.8;
+        if (slowFrames > 30 && quality > 0.35) quality = Math.max(0.35, quality * 0.8);
         slowFrames = 0;
       }
     }
-    /* freeze guard: still slow at minimum quality -> one still frame, stop */
-    if (sampled >= 300 && quality <= 0.55 && raw > 40) {
-      draw(time, par);
-      frozen = true;
-      console.warn('[portfolio] planet frozen to still frame (fps guard)');
-      return;
-    }
+    /* always rotating (owner note): quality floors at 0.35, never freezes */
     draw(time, par);
     raf = requestAnimationFrame(frame);
   };
@@ -865,7 +862,7 @@ export function initPlanet(canvas) {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
-    } else if (!still && !frozen) {
+    } else if (!still) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
     }
@@ -875,7 +872,7 @@ export function initPlanet(canvas) {
   let resizeTimer = null;
   const onResize = () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { resize(); if (still || frozen) draw(time, par); }, 150);
+    resizeTimer = setTimeout(() => { resize(); if (still) draw(time, par); }, 150);
   };
   addEventListener('resize', onResize);
 
