@@ -163,7 +163,10 @@ if (pre) {
     let repeat = false;
     try { repeat = sessionStorage.getItem('p3-seen') === '1'; } catch { repeat = false; }
     if (repeat) {
-      setTimeout(() => finishPreloader('done'), 300);
+      // First load only per session (live-review fix): no delay on reload.
+      pre.style.display = 'none';
+      preDone = true;
+      fireReady();
     } else {
       const skip = () => finishPreloader('done');
       addEventListener('pointerdown', skip, { once: true, passive: true });
@@ -237,6 +240,8 @@ const sectionIO = new IntersectionObserver((entries) => {
 document.querySelectorAll('main .section').forEach((s) => sectionIO.observe(s));
 
 let ticking = false;
+const planetCanvas = document.getElementById('planet');
+const heroEl = document.getElementById('hero');
 const onScrollFrame = () => {
   ticking = false;
   const max = document.documentElement.scrollHeight - innerHeight;
@@ -246,6 +251,14 @@ const onScrollFrame = () => {
     frameDepth.textContent = `DEPTH ${Math.round(scrollY).toLocaleString('en-IN')} LINES · SIGNAL ${Math.round(pct * 100)}%`;
   }
   if (nav) nav.classList.toggle('scrolled', scrollY > 24);
+  // Planet layering fix (live review): full presence in hero, faded ghost
+  // beyond it so body text stays readable at every scroll position.
+  if (planetCanvas && heroEl) {
+    const hp = Math.min(1, Math.max(0, scrollY / Math.max(1, heroEl.offsetHeight)));
+    planetCanvas.style.opacity = (1 - hp * 0.86).toFixed(3); // -> 0.14 ghost
+    planetCanvas.style.transform = `scale(${(1 - hp * 0.07).toFixed(3)})`;
+    planetCanvas.style.transformOrigin = '66% 47%';
+  }
 };
 addEventListener('scroll', () => {
   if (!ticking) { ticking = true; requestAnimationFrame(onScrollFrame); }
@@ -320,6 +333,12 @@ async function copyEmail() {
   }, 1600);
 }
 copyBtn?.addEventListener('click', copyEmail);
+
+/* mound transcript handoff: simulated take lands in the terminal */
+addEventListener('p3:mound-transcript', (e) => {
+  const text = e.detail && e.detail.text;
+  if (text) printLine(`mound heard: ${text}`, 'term-result');
+});
 
 /* ---------- GSoC timeline runtime states (§3.8, truthful dates) ---------- */
 {

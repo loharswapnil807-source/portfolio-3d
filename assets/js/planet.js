@@ -824,12 +824,19 @@ export function initPlanet(canvas) {
   let sampled = 0;
   let slowFrames = 0;
   let frozen = false;
+  let frameNo = 0;
   const frame = (now) => {
     raf = 0;
     if (document.hidden || frozen) return;
     const raw = now - last;
     const dt = Math.min(raw / 1000, 0.05);
     last = now;
+    frameNo += 1;
+    // Faded ghost outside the hero (layering fix): render every 4th frame.
+    if (scrollY > innerHeight * 1.2 && frameNo % 4 !== 0) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     clock += dt;
     time += dt * P.speed;
     const idle = clock - lastPointer > 4;

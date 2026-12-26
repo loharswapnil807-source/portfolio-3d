@@ -62,12 +62,12 @@ for (const dir of readdirSync(join(root, 'assets/vendor'), { withFileTypes: true
   } else if (dir.isFile() && dir.name.endsWith('.js')) jsTotal += vendorGz(`assets/vendor/${dir.name}`);
 }
 // JS cap 240 KB per §7.1; WAIVED to 246 KB (W1, Three r176 split), then
-// to 258 KB (W2, asteroid planet background, owner override) — measured
-// 253.2 KB gz. See docs/perf-log.md Waivers W1/W2.
-checkBudget('JS total (app+vendor)', jsTotal, 258);
+// to 258 KB (W2, planet bg), then to 262 KB (W3, glyph mound, owner
+// override) — measured 259.3 KB gz. See docs/perf-log.md Waivers W1-W3.
+checkBudget('JS total (app+vendor)', jsTotal, 262);
 let appJs = 0;
 for (const f of jsFiles) appJs += gz(f);
-checkBudget('JS app code', appJs, 35);
+checkBudget('JS app code', appJs, 40); // §7.1 cap 35 KB, WAIVED to 40 KB (W3, mound)
 let fonts = 0;
 if (existsSync(join(root, 'assets/fonts'))) {
   for (const f of readdirSync(join(root, 'assets/fonts'))) if (f.endsWith('.woff2')) fonts += size(`assets/fonts/${f}`);

@@ -82,6 +82,20 @@ clearAlpha 0) so the opaque planet canvas is the ground layer.
 Reversed-edge smoothstep calls from the source component (dust,
 stars, halftone) rewritten ascending per §4.3.
 
+### Waiver W3 — JS caps (owner override, live-review fix pass 2026-12-26)
+
+Glyph mound integration (owner-pasted component, vanilla port) adds
+~6 KB gz app code: measured app 39.4 KB gz (cap 35), total
+259.3 KB gz (cap 258 after W2). Both caps raised in writing here and
+in tools/check.mjs (app 40 KB, total 262 KB). Vendor code still
+dominates (~220 KB gz); app remains ~15% of total. Re-minifying app
+sources to chase the old caps was rejected: readable, inspectable
+sources are an owner workflow requirement (ENG-2). Live-review fixes
+applied with this waiver: planet faded to a 0.14 ghost outside the
+hero (layering), GSoC pair Zulip+OpenMRS, Maya cards removed pending
+confirmation, nav About added, session-only preloader, sequenced
+accordion, terminal/research sizing.
+
 ### Cost ledger reconciliation (§7.7)
 
 Absurd catalogue + sound + axis coupling + wordmark sampling shipped

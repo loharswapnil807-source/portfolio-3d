@@ -20,44 +20,49 @@ function setColumn(i) {
 
 function openRow(i, { focus = false, hash = true } = {}) {
   if (i === openIndex) return;
-  if (openIndex >= 0) closeRow(openIndex, { instant: reducedMotion });
-  openIndex = i;
-  const panel = panels[i];
-  const btn = buttons[i];
-  btn.setAttribute('aria-expanded', 'true');
-  rows[i].classList.add('is-open');
-  panel.hidden = false;
-  if (!reducedMotion) {
-    gsap.fromTo(panel, { height: 0, opacity: 0.4 }, {
-      height: panel.scrollHeight, opacity: 1, duration: 0.52, ease: 'power3.inOut',
-      onComplete: () => { panel.style.height = ''; panel.style.opacity = ''; },
-    });
+  const doOpen = () => {
+    openIndex = i;
+    const panel = panels[i];
+    const btn = buttons[i];
+    btn.setAttribute('aria-expanded', 'true');
+    rows[i].classList.add('is-open');
+    panel.hidden = false;
+    if (!reducedMotion) {
+      gsap.fromTo(panel, { height: 0, opacity: 0.4 }, {
+        height: panel.scrollHeight, opacity: 1, duration: 0.52, ease: 'power3.inOut',
+        onComplete: () => { panel.style.height = ''; panel.style.opacity = ''; },
+      });
+    }
+    setColumn(i);
+    window.__p3Sound?.row(i);
+    if (hash) history.pushState(null, '', `#work/${slugs[i]}`);
+    if (focus) btn.focus({ preventScroll: true });
+  };
+  // Sequenced transitions (live-review fix): the previous row finishes
+  // closing before the next opens, so rows never overlap mid-animation.
+  if (openIndex >= 0 && openIndex !== i) {
+    closeRow(openIndex, { instant: reducedMotion, duration: 0.28, hash: false, onDone: doOpen });
+  } else {
+    doOpen();
   }
-  setColumn(i);
-  window.__p3Sound?.row(i);
-  if (hash) history.pushState(null, '', `#work/${slugs[i]}`);
-  if (focus) btn.focus({ preventScroll: true });
 }
 
-function closeRow(i, { instant = false, hash = true } = {}) {
-  if (i !== openIndex && !panels[i] || panels[i].hidden) {
-    // still normalize markers below via closeAll path
-  }
+function closeRow(i, { instant = false, hash = true, duration = 0.52, onDone = null } = {}) {
   const panel = panels[i];
   const btn = buttons[i];
   btn.setAttribute('aria-expanded', 'false');
   rows[i].classList.remove('is-open');
   if (openIndex === i) openIndex = -1;
-  const finish = () => { panel.hidden = true; panel.style.height = ''; panel.style.opacity = ''; };
+  const finish = () => { panel.hidden = true; panel.style.height = ''; panel.style.opacity = ''; if (onDone) onDone(); };
   if (instant || reducedMotion) {
     finish();
   } else {
     gsap.to(panel, {
-      height: 0, opacity: 0.4, duration: 0.52, ease: 'power3.inOut',
+      height: 0, opacity: 0.4, duration, ease: 'power3.inOut',
       onComplete: finish,
     });
   }
-  if (openIndex === -1) setColumn(-1);
+  if (openIndex === -1 && !onDone) setColumn(-1);
   if (hash) history.replaceState(null, '', '#work');
 }
 

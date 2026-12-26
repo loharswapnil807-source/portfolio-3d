@@ -137,27 +137,17 @@ RAM — constraints are the design brief.
 - File: content/dotcom-vs-ai-bubble.pptx
 - Status label: PRESENTATION / RESEARCH NOTES.
 
-### Entry 3 — Autodesk Maya paper (v2.0) — COLLEGE-SUBMISSION
-- Full title: "Autodesk Maya: Evolution, Architecture, and Impact on
-  the 3D Animation and Visual Effects Industry" (Improved edition v2.0,
-  September 2026; Computer Graphics CGR–313001, Computer Technology CM3K)
-- Abstract (site version, 2 sentences): traces Maya from Alias|Wavefront
-  through Autodesk acquisition, analysing its node-based dependency
-  graph, MEL/Python scripting ecosystem and production pipeline impact.
-- Files: documents/autodesk-maya-research-paper.pdf (24 pp, Aug 2026
-  edition), documents/autodesk-maya-improved-research-paper.docx (v2.0).
-- Status label: COLLEGE-SUBMISSION (per old site footer "College
-  submission · Government Polytechnic Solapur"). Never "published".
-
-### Entry 4 — Autodesk Maya technical report — TECHNICAL REPORT
-- Full title: "Autodesk Maya: Architecture, APIs, Rendering Pipelines,
-  and Production Pipeline Engineering" (Technical Specification &
-  Engineering Report, August 2026)
-- Abstract (site version, 2 sentences): covers Maya's dependency graph
-  and evaluation engine, C++/Python APIs, deformation and simulation
-  systems, and viewport/rendering integration for production pipelines.
-- File: documents/autodesk-maya-technical-report.docx
-- Status label: TECHNICAL REPORT.
+### Removed pending confirmation — Autodesk Maya documents
+Removed from the page in the live-review fix pass (2026-12-26): the
+original CONTENT.md did not confirm these as page entries. Files are
+retained in documents/ and are NOT linked from the site. Re-add only
+with explicit owner confirmation of titles/status:
+- "Autodesk Maya: Evolution, Architecture, and Impact on the 3D
+  Animation and Visual Effects Industry" (v2.0, Sep 2026; PDF 24 pp +
+  DOCX in documents/)
+- "Autodesk Maya: Architecture, APIs, Rendering Pipelines, and
+  Production Pipeline Engineering" (technical report, Aug 2026; DOCX
+  in documents/)
 
 ### Old portfolio claims — DELETED in rebuild
 - "1 Paper Published", "Published 2026", "two published papers",
@@ -170,8 +160,10 @@ RAM — constraints are the design brief.
 - Status label: TARGET — APPLICATIONS MAR 2027 (amber, one of max 3 uses)
 - Copy basis: proof over stipend; contributor + stipend + certification
   standard stated plainly.
-- Potential target organisations: MariaDB, Zulip — named as targets he
-  is preparing for, never as confirmed 2027 participants. Org list
+- Potential target organisations: Zulip, OpenMRS — named as targets he
+  is preparing for, never as confirmed 2027 participants. (Updated
+  by owner live-review fix 2026-12-26; supersedes the earlier
+  MariaDB note. "MariaDB internals" also removed from Stack Learning.) Org list
   announced 18 Feb 2027; copy updates then.
 - Timeline (IST): orgs announced 18 Feb 2027; org discussions
   18 Feb–14 Mar; proposals open 15 Mar 23:30; deadline 30 Mar 23:30
