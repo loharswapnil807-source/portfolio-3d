@@ -277,6 +277,7 @@ main { position: relative; z-index: 1; }
   min-height: 100vh; min-height: 100svh;
   display: flex; flex-direction: column; justify-content: center;
   padding-top: 120px;
+  touch-action: pan-y; /* §4.1 pointer contract: vertical scroll always wins */
 }
 @media (min-width: 1024px) { .hero { min-height: max(640px, 100svh); } }
 @media (max-width: 639px) { .hero { min-height: max(560px, 100svh); } }
