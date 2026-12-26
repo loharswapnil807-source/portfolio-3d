@@ -1,7 +1,4 @@
-/* boot.js — tier detection (§4.6), Matrix intro wiring (matrix-intro.js,
-   replaces the old boot loader), nav + mobile menu, clocks, frame
-   readouts, progress line, synthesized sound (§5.8). Loads motion.js
-   (GSAP) and field.js/planet.js (dynamic, after WebGL2 test + intro). */
+/* boot.js — tier detection, Matrix intro wiring, nav, clocks, sound. */
 
 export function detectTier() {
   const q = new URLSearchParams(location.search).get('field');
@@ -32,10 +29,7 @@ window.__portfolioTier = tier;
 window.__portfolioTierForced = forced;
 
 
-// Matrix intro gate: classic script tag loads before this module, so
 // window.MatrixIntro exists here. Field/planet start only after onDone.
-// Owner reversal (2026-12-26 eve): intro visible again — the pack's own
-// per-tab session flag governs (plays in every new tab), no 24h gate.
 const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun());
 
 if (tier === 'static') {
@@ -43,9 +37,8 @@ if (tier === 'static') {
   if (poster) poster.hidden = false;
 } else {
   const loadField = () => {
-    // Asteroid belt planet background (owner override): independent module;
     // its failure never takes the point-field down with it.
-    import('./planet.js')
+    import('./planet.js?v=3')
       .then((m) => {
         const c = document.getElementById('planet');
         const dispose = m.initPlanet && m.initPlanet(c);
@@ -55,7 +48,7 @@ if (tier === 'static') {
         console.warn('[portfolio] planet failed, background removed:', err);
         document.getElementById('planet')?.remove();
       });
-    import('./field.js')
+    import('./field.js?v=3')
       .then((m) => m.initField && m.initField(tier))
       .catch((err) => {
         console.warn('[portfolio] field failed, poster fallback:', err);
@@ -66,8 +59,6 @@ if (tier === 'static') {
       });
   };
   window.__p3StartField = loadField;
-  // During the Matrix intro the planet/field must not render over it:
-  // onDone invokes __p3StartField; otherwise idle-start as before.
   if (!introWillRun) {
     if ('requestIdleCallback' in window) requestIdleCallback(loadField, { timeout: 1200 });
     else setTimeout(loadField, 300);
@@ -196,7 +187,7 @@ if (introWillRun) {
 }
 
 /* ---------- load motion layer (GSAP) ---------- */
-import('./motion.js')
+import('./motion.js?v=3')
   .then((m) => m.initMotion && m.initMotion())
   .catch((err) => console.warn('[portfolio] motion layer unavailable, static rendering:', err));
 

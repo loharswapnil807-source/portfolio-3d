@@ -62,6 +62,9 @@ export function initMotion() {
     H: [840, 105], R: [835, 103],
   };
   const glyphs = [];
+  const HERO_POOL = '#%&@$?!*+=/{}[]<>~^';
+  const heroNameEl = document.querySelector('.hero-name');
+  if (heroNameEl) heroNameEl.classList.add('decrypt-text'); // reuse decrypt flash CSS
   document.querySelectorAll('.name-word').forEach((word) => {
     const text = word.textContent;
     word.setAttribute('aria-hidden', 'true');
@@ -70,6 +73,8 @@ export function initMotion() {
       const s = document.createElement('span');
       s.className = 'glyph';
       s.textContent = ch;
+      s.dataset.mkChar = ch;
+      s.dataset.state = 'plain';
       const [wght, wdth] = REST[ch] || [850, 108];
       s.dataset.restWght = wght;
       s.dataset.restWdth = wdth;
@@ -80,16 +85,48 @@ export function initMotion() {
   });
 
   const heroTl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
-  // Per-glyph axis tween (each glyph has its own authored rest target).
   const glyphState = glyphs.map(() => ({ wght: 300, wdth: 70 }));
   glyphs.forEach((g, i) => {
     const st = glyphState[i];
+    const lockAt = 0.3 + i * 0.045;
     heroTl.to(st, {
       wght: +g.dataset.restWght, wdth: +g.dataset.restWdth,
       duration: 0.9, ease: 'power4.out',
-      onUpdate: () => { g.style.fontVariationSettings = `"wght" ${st.wght.toFixed(0)}, "wdth" ${st.wdth.toFixed(1)}`; },
+      onUpdate: function () {
+        g.style.fontVariationSettings = `"wght" ${st.wght.toFixed(0)}, "wdth" ${st.wdth.toFixed(1)}`;
+        const p = this.progress();
+        if (p < lockAt) {
+          const now = performance.now();
+          if (!g.dataset.cycle || now - +g.dataset.cycle > 50) {
+            g.dataset.cycle = now;
+            g.textContent = HERO_POOL[(Math.random() * HERO_POOL.length) | 0];
+            g.dataset.state = 'scramble';
+          }
+        } else if (g.dataset.state !== 'plain') {
+          g.textContent = g.dataset.mkChar;
+          g.dataset.state = 'lock';
+          setTimeout(() => { if (g.dataset.state === 'lock') g.dataset.state = 'plain'; }, 420);
+        }
+      },
     }, 0);
   });
+  if (heroNameEl && finePointer) {
+    let lastHeroScramble = -Infinity;
+    heroNameEl.addEventListener('pointerenter', () => {
+      const now = performance.now();
+      if (now - lastHeroScramble < 1500) return;
+      lastHeroScramble = now;
+      glyphs.forEach((g, idx) => {
+        g.dataset.state = 'scramble';
+        g.textContent = HERO_POOL[(Math.random() * HERO_POOL.length) | 0];
+        setTimeout(() => {
+          g.textContent = g.dataset.mkChar;
+          g.dataset.state = 'lock';
+          setTimeout(() => { if (g.dataset.state === 'lock') g.dataset.state = 'plain'; }, 420);
+        }, 180 + idx * 55);
+      });
+    });
+  }
   heroTl
     .from('.name-line', { clipPath: 'inset(100% 0% 0% 0%)', duration: 0.9, stagger: 0.09 }, 0.05)
     .from('.hero-lead', { y: 24, opacity: 0, duration: 0.7 }, 0.25)
@@ -142,8 +179,6 @@ export function initMotion() {
       initDecrypt(h, { stagger: 45, startDelay: 150, seed: 11 });
       return;
     }
-    // Decrypt-text for every heading word (owner: "for every word"):
-    // each line decrypts in on scroll-enter; hero name + paper headline excluded.
     lines.forEach((line, li) => initDecrypt(line, { stagger: 38, startDelay: 150 + li * 220, seed: 7 + li }));
   });
   gsap.utils.toArray('.fact-row, .exp-row').forEach((row) => {

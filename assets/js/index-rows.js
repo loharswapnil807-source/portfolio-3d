@@ -41,8 +41,7 @@ function openRow(i, { focus = false, hash = true } = {}) {
     if (hash) history.pushState(null, '', `#work/${slugs[i]}`);
     if (focus) btn.focus({ preventScroll: true });
   };
-  // Sequenced transitions (live-review fix): the previous row finishes
-  // closing before the next opens, so rows never overlap mid-animation.
+  // Sequenced: previous row finishes closing before next opens (no overlap).
   if (openIndex >= 0 && openIndex !== i) {
     closeRow(openIndex, { instant: reducedMotion, duration: 0.28, hash: false, onDone: doOpen });
   } else {
@@ -80,7 +79,7 @@ function closeAll() {
   setColumn(-1);
 }
 
-// Preload panel images before expand completes (item 13).
+// Preload panel images before expand completes.
 {
   const workEl = document.getElementById('work');
   if (workEl) {
