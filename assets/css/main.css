@@ -1,0 +1,79 @@
+/* Phase 0 skeleton — tokens + base only. Full design system lands in Phase 1. */
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo-var.woff2") format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-400.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-500.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+:root {
+  --ground: #050807; --ground-2: #090E0B; --panel: #0C120E; --panel-2: #121A14;
+  --line: rgba(61,255,122,.16); --line-strong: rgba(61,255,122,.34);
+  --phosphor: #3DFF7A; --phosphor-bright: #8CFFAE; --phosphor-dim: #1E7A3E;
+  --text: #E4F2E7; --text-2: #A9BFAE; --text-3: #6E8574;
+  --amber: #FFB000; --error: #FF5252;
+  --paper: #EDE6D6; --ink: #141414;
+  --ease-out: cubic-bezier(.22,1,.36,1); --ease-inout: cubic-bezier(.65,0,.35,1);
+  --frame: clamp(20px,5vw,72px); --radius-panel: 16px; --radius-row: 10px;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+* , *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font-family: var(--font-text); font-size: 16px; line-height: 1.65;
+  overflow-x: hidden;
+}
+#field {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; display: block;
+}
+.field-poster {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 0; pointer-events: none;
+}
+main, .site-footer { position: relative; z-index: 1; }
+.section { padding-block: clamp(96px,14vh,176px); padding-inline: var(--frame); position: relative; }
+.section-inner { max-width: 1440px; margin-inline: auto; position: relative; z-index: 1; }
+.eyebrow, .section-index, .hero-status, .panel-status, .panel-note, .paper-meta,
+.paper-entry-index, .paper-tags, .stack-note, .gsoc-note, .term-hint, .footer-colophon {
+  font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase;
+}
+.headline, .hero-name, .paper-headline {
+  font-family: var(--font-display); font-weight: 850; text-transform: uppercase; line-height: .98;
+}
+.headline { font-size: clamp(2.25rem, 6.5vw, 4.75rem); margin: .35em 0 .5em; }
+.hero-name { font-size: clamp(3.5rem, 13vw, 11rem); line-height: .92; margin: .1em 0 .3em; }
+.name-line { display: block; }
+.lead { font-size: clamp(1.125rem, 1.6vw, 1.375rem); line-height: 1.55; max-width: 62ch; }
+.paper { background: var(--paper); color: var(--ink); border-radius: var(--radius-panel); padding: clamp(24px,4vw,56px); }
+.index-row__panel { padding-block: 16px 32px; }
+.panel-figure img { max-width: 100%; height: auto; display: block; }
+.chip-row, .panel-bullets { list-style: none; padding: 0; }
+.chip-row li { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; margin: 0 6px 6px 0; font-family: var(--font-mono); font-size: .8125rem; }
+.amber { color: var(--amber); }
+a { color: var(--phosphor); }
+:focus-visible { outline: 2px solid var(--phosphor); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#preloader {
+  position: fixed; inset: 0; z-index: 70; background: var(--ground);
+  display: grid; place-items: center;
+  animation: preloader-failsafe 1.2s ease 2.8s forwards;
+}
+@keyframes preloader-failsafe { to { opacity: 0; visibility: hidden; } }
+html[data-tier] #preloader.done { opacity: 0; visibility: hidden; transition: opacity .3s; }
+.site-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; padding: 12px var(--frame); background: rgba(9,14,11,.72); }
+.frame { display: none; }
+.terminal { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: clamp(20px,3vw,40px); }
+.term-line { font-family: var(--font-mono); font-size: .8125rem; margin: .4em 0; }
