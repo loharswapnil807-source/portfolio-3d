@@ -36,11 +36,14 @@ export function initField(initialTier) {
   let count = tier === 'full' ? 6000 : 3000;
   let dprCap = tier === 'full' ? 1.5 : 1.25;
 
+  // alpha:true + clearAlpha 0 (owner override 2026-12-26): the planet canvas
+  // is now the opaque ground layer beneath the field; an opaque field canvas
+  // would paint over it entirely. Body --ground remains the final fallback.
   const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: false, alpha: false,
+    canvas, antialias: false, alpha: true,
     powerPreference: 'high-performance', stencil: false, depth: false,
   });
-  renderer.setClearColor(GROUND);
+  renderer.setClearColor(GROUND, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, dprCap));
   renderer.setSize(innerWidth, innerHeight, false);

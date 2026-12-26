@@ -84,8 +84,16 @@ p { text-wrap: pretty; }
 .body-copy { max-width: 68ch; color: var(--text-2); margin: 0 0 1em; }
 
 /* ---------- fixed layers: canvas/poster, progress, skip ---------- */
+#planet {
+  /* Asteroid belt planet: fixed whole-page background (owner override
+     2026-12-26), behind the point-field, pointer-events none always.
+     Layer stack: poster 0 < planet 1 < field 2 < content 3 — the field's
+     static poster must never paint over the live planet. */
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+  pointer-events: none; display: block;
+}
 #field {
-  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2;
   pointer-events: none; display: block;
 }
 .field-poster {
@@ -246,7 +254,7 @@ html[data-tier="static"] #preloader { animation-duration: .01ms; animation-delay
 }
 
 /* ---------- sections shell ---------- */
-main { position: relative; z-index: 1; }
+main { position: relative; z-index: 3; }
 .section {
   position: relative; scroll-margin-top: 80px;
   padding-block: clamp(96px, 14vh, 176px); padding-inline: var(--frame);
@@ -286,6 +294,12 @@ main { position: relative; z-index: 1; }
   content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(ellipse 62% 58% at 68% 46%,
     rgba(61,255,122,.18) 0%, rgba(61,255,122,.09) 42%, rgba(61,255,122,0) 72%);
+}
+.hero::after {
+  /* §8 text scrim: ground gradient from the left so the lead stays legible
+     over the field/planet brightness (0 -> 72% over 55% width). */
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(to right, rgba(5,8,7,.82) 0%, rgba(5,8,7,.55) 38%, rgba(5,8,7,0) 68%);
 }
 .hero-inner { width: 100%; }
 .eyebrow { color: var(--text-2); margin: 0 0 18px; font-weight: 500; }
@@ -621,7 +635,7 @@ main { position: relative; z-index: 1; }
 }
 
 /* ---------- footer ---------- */
-.site-footer { position: relative; z-index: 1; border-top: 1px solid var(--line); padding: 40px var(--frame) calc(48px + env(safe-area-inset-bottom)); }
+.site-footer { position: relative; z-index: 3; border-top: 1px solid var(--line); padding: 40px var(--frame) calc(48px + env(safe-area-inset-bottom)); }
 .footer-inner {
   max-width: 1440px; margin-inline: auto; display: flex; flex-wrap: wrap;
   align-items: center; gap: 12px 28px;

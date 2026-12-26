@@ -70,7 +70,7 @@ Then open `http://localhost:8000`. Force a field tier for testing with
 | Asset | Cap |
 | --- | --- |
 | HTML / CSS (gzip) | ≤ 28 KB / ≤ 22 KB |
-| JS total (gzip, app ≤ 35 KB of it) | ≤ 240 KB (measured 242.6 KB — waiver W1 in `docs/perf-log.md`) |
+| JS total (gzip, app ≤ 35 KB of it) | ≤ 240 KB (measured 253.2 KB with planet bg — waivers W1/W2 in `docs/perf-log.md`) |
 | Fonts total | ≤ 120 KB |
 | Poster / screenshots | ≤ 60 KB / ≤ 90 KB each |
 | Initial transfer | ≤ 720 KB |

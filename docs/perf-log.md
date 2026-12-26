@@ -66,6 +66,22 @@ raised to 246 KB here and in tools/check.mjs, with this measured
 242.6 KB recorded. Revisit if a future Three version ships a smaller
 single-file module build.
 
+### Waiver W2 — JS total cap 246 → 258 KB (owner override, 2026-12-26)
+
+Measured JS total rises to 253.2 KB gz with the asteroid planet
+background (`assets/js/planet.js`, +10.7 KB gz app; app total
+33.4 KB gz, still under the 35 KB sub-cap). Owner explicitly chose
+full component counts (5200 rocks / 42000 dust) and fixed whole-page
+placement over the scaled-down/hero-only options. Per §7.3 the cap
+is renegotiated in writing here, never silently exceeded:
+tools/check.mjs cap raised to 258 KB with this citation. Planet GPU
+guardrails shipped instead of weight cuts: samples:0 scene target,
+DPR cap 1.25, adaptive quality, freeze-to-still guard, and the
+field canvas switched to transparent compositing (alpha:true,
+clearAlpha 0) so the opaque planet canvas is the ground layer.
+Reversed-edge smoothstep calls from the source component (dust,
+stars, halftone) rewritten ascending per §4.3.
+
 ### Cost ledger reconciliation (§7.7)
 
 Absurd catalogue + sound + axis coupling + wordmark sampling shipped

@@ -44,6 +44,18 @@ if (tier === 'static') {
   if (poster) poster.hidden = false;
 } else {
   const loadField = () => {
+    // Asteroid belt planet background (owner override): independent module;
+    // its failure never takes the point-field down with it.
+    import('./planet.js')
+      .then((m) => {
+        const c = document.getElementById('planet');
+        const dispose = m.initPlanet && m.initPlanet(c);
+        if (!dispose && c) c.remove();
+      })
+      .catch((err) => {
+        console.warn('[portfolio] planet failed, background removed:', err);
+        document.getElementById('planet')?.remove();
+      });
     import('./field.js')
       .then((m) => m.initField && m.initField(tier))
       .catch((err) => {
