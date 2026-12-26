@@ -1,7 +1,7 @@
-/* boot.js — tier detection (§4.6), preloader choreography (§3.11),
-   nav + mobile menu, clocks, frame readouts, progress line,
-   synthesized sound (§5.8). Loads motion.js (GSAP) and field.js
-   (Three.js, dynamic, only after the WebGL2 test passes). */
+/* boot.js — tier detection (§4.6), Matrix intro wiring (matrix-intro.js,
+   replaces the old boot loader), nav + mobile menu, clocks, frame
+   readouts, progress line, synthesized sound (§5.8). Loads motion.js
+   (GSAP) and field.js/planet.js (dynamic, after WebGL2 test + intro). */
 
 export function detectTier() {
   const q = new URLSearchParams(location.search).get('field');
@@ -31,13 +31,15 @@ document.documentElement.dataset.tier = tier;
 window.__portfolioTier = tier;
 window.__portfolioTierForced = forced;
 
-const bootField = document.getElementById('boot-field');
 const frameField = document.getElementById('frame-field');
 const points = POINTS_BY_TIER[tier];
 const tierLabel = tier === 'static' ? 'FIELD: POSTER' : `FIELD: ${tier.toUpperCase()} · ${points} PTS`;
 const shownLabel = forced ? `${tierLabel} (FORCED)` : tierLabel;
-if (bootField) bootField.textContent = `> field: ${tier === 'static' ? 'poster' : `${tier} · ${points} points`}`;
 if (frameField) frameField.textContent = shownLabel;
+
+// Matrix intro gate: classic script tag loads before this module, so
+// window.MatrixIntro exists here. Field/planet start only after onDone.
+const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun());
 
 if (tier === 'static') {
   const poster = document.getElementById('field-poster');
@@ -67,8 +69,15 @@ if (tier === 'static') {
         if (frameField) frameField.textContent = 'FIELD: POSTER';
       });
   };
-  if ('requestIdleCallback' in window) requestIdleCallback(loadField, { timeout: 1200 });
-  else setTimeout(loadField, 300);
+  // During the Matrix intro the planet/field must not render over it:
+  // start them only when the intro finishes (p3:ready from onDone).
+  if (introWillRun) {
+    addEventListener('p3:ready', loadField, { once: true });
+  } else if ('requestIdleCallback' in window) {
+    requestIdleCallback(loadField, { timeout: 1200 });
+  } else {
+    setTimeout(loadField, 300);
+  }
 }
 
 /* ---------- synthesized sound (§5.8): OFF by default, gesture-started ---------- */
@@ -135,48 +144,26 @@ document.querySelectorAll('.nav-link, .button-primary, .text-link').forEach((el)
   });
 });
 
-/* ---------- preloader (§3.11): hard cap 1.2s, skippable, session-shortened ---------- */
-const pre = document.getElementById('preloader');
+/* ---------- Matrix intro (replaces the old boot loader) ----------
+   Wiring point: hero is fully built underneath (DOM/CSS/motion paused
+   timeline); onDone is the single reveal dependency — it releases the
+   hero entry (motion.js p3:ready), starts planet+field (gated above),
+   and MatrixIntro itself restores body scroll. First load only via
+   its session flag; reloads reveal immediately below. */
 const fireReady = () => {
   if (window.__p3Ready) return;
   window.__p3Ready = true;
   dispatchEvent(new CustomEvent('p3:ready'));
 };
-let preDone = false;
-const finishPreloader = (mode) => {
-  if (preDone || !pre) return;
-  preDone = true;
-  try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
-  if (mode === 'wipe') {
-    pre.classList.add('wipe');
-    setTimeout(() => { pre.style.display = 'none'; }, 700);
-  } else {
-    pre.classList.add('done');
-    setTimeout(() => { pre.style.display = 'none'; }, 350);
-  }
-  fireReady();
-};
-if (pre) {
-  if (reducedMotion || tier === 'static') {
-    finishPreloader('done');
-  } else {
-    let repeat = false;
-    try { repeat = sessionStorage.getItem('p3-seen') === '1'; } catch { repeat = false; }
-    if (repeat) {
-      // First load only per session (live-review fix): no delay on reload.
-      pre.style.display = 'none';
-      preDone = true;
+if (introWillRun) {
+  window.MatrixIntro.start({
+    onDone: () => {
+      try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
       fireReady();
-    } else {
-      const skip = () => finishPreloader('done');
-      addEventListener('pointerdown', skip, { once: true, passive: true });
-      addEventListener('keydown', skip, { once: true });
-      addEventListener('wheel', skip, { once: true, passive: true });
-      setTimeout(() => { fireReady(); finishPreloader('wipe'); }, 500);
-      setTimeout(() => finishPreloader('done'), 1150); // hard cap < 1.2s
-    }
-  }
+    },
+  });
 } else {
+  try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
   fireReady();
 }
 

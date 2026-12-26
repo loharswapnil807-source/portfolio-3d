@@ -96,6 +96,18 @@ hero (layering), GSoC pair Zulip+OpenMRS, Maya cards removed pending
 confirmation, nav About added, session-only preloader, sequenced
 accordion, terminal/research sizing.
 
+### Waiver W4 — JS caps (owner override, Matrix intro pack 2026-12-26)
+
+The provided matrix-intro.js had to be copied verbatim ("do not
+rewrite them"), so minification was not an option: measured app
+42.6 KB gz (cap 40 after W3), total 262.5 KB gz (cap 262). Caps
+raised in writing here and in tools/check.mjs (app 44 KB, total
+266 KB). Matrix intro verification (headless Chrome, SwiftShader):
+full sequence, skip, Escape, reload-skip, mobile 390, reduced-motion
+static poster all PASS; rain measured at 3 fps under SwiftShader
+software raster (ENV only — i3 GPU number is owner's Phase 6 test);
+overlay removal from DOM confirmed after finish; no console errors.
+
 ### Cost ledger reconciliation (§7.7)
 
 Absurd catalogue + sound + axis coupling + wordmark sampling shipped

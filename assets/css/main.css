@@ -111,30 +111,8 @@ p { text-wrap: pretty; }
 }
 .skip-link:focus-visible { transform: translateY(0); }
 
-/* ---------- preloader (L7) ---------- */
-#preloader {
-  position: fixed; inset: 0; z-index: 70; background: var(--ground);
-  display: grid; place-items: center;
-  animation: preloader-failsafe .4s ease 2.8s forwards;
-}
-@keyframes preloader-failsafe { to { opacity: 0; visibility: hidden; } }
-#preloader.done, #preloader.wipe {
-  opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s;
-}
-#preloader.wipe { clip-path: inset(0 0 100% 0); transition: clip-path .64s var(--ease-inout), visibility .64s; }
-.preloader-inner { text-align: left; padding: 24px; }
-.preloader-line { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-2); margin: .3em 0; opacity: 0; animation: boot-line .18s ease forwards; }
-.preloader-line:nth-child(1) { animation-delay: 0s; }
-.preloader-line:nth-child(2) { animation-delay: .16s; }
-.preloader-line:nth-child(3) { animation-delay: .32s; }
-@keyframes boot-line { to { opacity: 1; } }
-.preloader-mark {
-  font-family: var(--font-display); font-weight: 850; color: var(--phosphor-dim);
-  font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1; margin: .35em 0 0;
-  font-variation-settings: "wght" 850, "wdth" 108;
-  opacity: 0; animation: boot-line .3s ease .3s forwards;
-}
-html[data-tier="static"] #preloader { animation-duration: .01ms; animation-delay: 0s; }
+/* (boot loader removed — Matrix intro overlay covers first load) */
+
 
 /* ---------- navigation (L5) ---------- */
 .site-nav {
@@ -746,7 +724,7 @@ main { position: relative; z-index: 3; }
   }
   body { background: #fff; color: #111; }
   #field, .field-poster, .frame, .site-nav, .cursor-ring, .word-trail,
-  #preloader, .progress-line, .skip-link, .scroll-cue, .row-thumb,
+  .progress-line, .skip-link, .scroll-cue, .row-thumb,
   .term-form, .term-buttons, .gravity-reset, .evasive-button { display: none !important; }
   .section { background-image: none; padding-block: 24px; }
   .hero { min-height: auto; padding-top: 24px; }
