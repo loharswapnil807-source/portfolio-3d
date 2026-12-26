@@ -115,11 +115,16 @@ p { text-wrap: pretty; }
 }
 #preloader.wipe { clip-path: inset(0 0 100% 0); transition: clip-path .64s var(--ease-inout), visibility .64s; }
 .preloader-inner { text-align: left; padding: 24px; }
-.preloader-line { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-2); margin: .3em 0; }
+.preloader-line { font-family: var(--font-mono); font-size: .8125rem; color: var(--text-2); margin: .3em 0; opacity: 0; animation: boot-line .18s ease forwards; }
+.preloader-line:nth-child(1) { animation-delay: 0s; }
+.preloader-line:nth-child(2) { animation-delay: .16s; }
+.preloader-line:nth-child(3) { animation-delay: .32s; }
+@keyframes boot-line { to { opacity: 1; } }
 .preloader-mark {
   font-family: var(--font-display); font-weight: 850; color: var(--phosphor-dim);
   font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1; margin: .35em 0 0;
   font-variation-settings: "wght" 850, "wdth" 108;
+  opacity: 0; animation: boot-line .3s ease .3s forwards;
 }
 html[data-tier="static"] #preloader { animation-duration: .01ms; animation-delay: 0s; }
 
@@ -149,7 +154,7 @@ html[data-tier="static"] #preloader { animation-duration: .01ms; animation-delay
 .nav-links { position: relative; display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .nav-pill {
   position: absolute; top: 50%; left: 0; height: 40px; width: 0; z-index: -1;
-  transform: translateY(-50%);
+  /* vertical centering via GSAP yPercent (set in motion.js movePill) */
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px;
   transition: transform .26s var(--ease-inout), width .26s var(--ease-inout);
   opacity: 0; pointer-events: none;
@@ -252,7 +257,11 @@ main { position: relative; z-index: 1; }
   display: none; position: absolute; right: 10px; bottom: 9%; transform: none;
   writing-mode: vertical-rl; letter-spacing: .3em; color: var(--text-3);
 }
-@media (min-width: 1024px) { .vertical-label { display: block; } }
+@media (min-width: 1024px) {
+  .vertical-label { display: block; }
+  /* frame clock serves desktop; hero clock would duplicate it (§3.2 vs §3.10) */
+  .hero-clock { display: none; }
+}
 .ghost-numeral, .occlusion {
   position: absolute; z-index: 0; pointer-events: none; user-select: none;
   font-family: var(--font-display); font-weight: 850; line-height: .9;
@@ -294,8 +303,8 @@ main { position: relative; z-index: 1; }
 }
 .name-line--2::after {
   /* dither erosion at the outline's right edge (§2.6): soft radial fade, no hard rect */
-  content: ""; position: absolute; top: -6%; right: -2%; width: 22%; height: 112%;
-  background-image: var(--dither); background-size: 8px 8px; opacity: .13; z-index: 1;
+  content: ""; position: absolute; top: -6%; right: -2%; width: 18%; height: 112%;
+  background-image: var(--dither); background-size: 8px 8px; opacity: .07; z-index: 1;
   -webkit-mask-image: radial-gradient(ellipse 72% 62% at 78% 50%, #000 18%, transparent 72%);
   mask-image: radial-gradient(ellipse 72% 62% at 78% 50%, #000 18%, transparent 72%);
   pointer-events: none;
