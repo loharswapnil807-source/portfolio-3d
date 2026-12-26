@@ -334,6 +334,12 @@ async function copyEmail() {
 }
 copyBtn?.addEventListener('click', copyEmail);
 
+/* mound transcript handoff: simulated take lands in the terminal */
+addEventListener('p3:mound-transcript', (e) => {
+  const text = e.detail && e.detail.text;
+  if (text) printLine(`mound heard: ${text}`, 'term-result');
+});
+
 
 /* ---------- GSoC timeline runtime states (§3.8, truthful dates) ---------- */
 {
