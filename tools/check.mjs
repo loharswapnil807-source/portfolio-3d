@@ -61,7 +61,9 @@ for (const dir of readdirSync(join(root, 'assets/vendor'), { withFileTypes: true
     for (const f of readdirSync(join(root, 'assets/vendor/gsap'))) jsTotal += vendorGz(`assets/vendor/gsap/${f}`);
   } else if (dir.isFile() && dir.name.endsWith('.js')) jsTotal += vendorGz(`assets/vendor/${dir.name}`);
 }
-checkBudget('JS total (app+vendor)', jsTotal, 240);
+// JS cap 240 KB per §7.1, WAIVED to 246 KB — see docs/perf-log.md
+// "Waiver W1" (Three r176 module+core split; measured 242.6 KB gz).
+checkBudget('JS total (app+vendor)', jsTotal, 246);
 let appJs = 0;
 for (const f of jsFiles) appJs += gz(f);
 checkBudget('JS app code', appJs, 35);

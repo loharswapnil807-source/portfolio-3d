@@ -2,8 +2,11 @@
 
 Reference machine: Intel i3 2nd gen · 4 GB · Linux Mint (owner).
 Reference phone: iQOO Z11X (Android). Measurements taken in this
-environment (headless Chrome, x86_64 container) are marked ENV;
-owner-device values replace them as phases are reviewed.
+environment (headless Chrome + SwiftShader, x86_64 container) are
+marked ENV; owner-device values replace them as phases are reviewed.
+ENV fps/LCP numbers are NOT representative of the i3 GPU — the FPS
+guard downgrading under SwiftShader is the guard working, not a
+device result.
 
 Budgets (§7.1): HTML ≤28 KB gz · CSS ≤22 KB gz · JS ≤240 KB gz
 (app ≤35 KB gz) · fonts ≤120 KB · initial ≤720 KB · LCP ≤2.5 s ·
@@ -13,17 +16,72 @@ CLS ≤0.05 · INP ≤200 ms.
 
 | Asset | Raw | gzip (est.) | Cap | Verdict |
 |---|---:|---:|---:|---|
-| vendor three.module.min.js (0.176.0) | 336,327 B | ~88 KB | JS total 240 KB gz | PASS (with GSAP below) |
+| vendor three.module.min.js (0.176.0) | 336,327 B | ~88 KB | JS total 240 KB gz | PASS (initial est.) |
 | vendor gsap ESM set (3.12.5, minified) | 115,486 B | ~33 KB | — | PASS |
 | fonts (Archivo var + Plex 400/500) | 82,014 B | (woff2) | 120 KB | PASS |
-| poster-field.webp | 55,842 B | — | 60 KB | PASS (provisional; real capture Phase 5) |
+| poster-field.webp | 55,842 B | — | 60 KB | PASS (provisional) |
 | og-1200x630.webp | 50,980 B | — | 120 KB | PASS (provisional) |
 | grain.webp | 11,168 B | — | 24 KB (tiles) | PASS |
 | screenshots (4 × 2, largest) | ≤71 KB each | — | 90 KB each / 450 KB total | PASS (286 KB total) |
 
-JS total estimate: three ~88 + gsap ~33 + app (Phase 2–4, ≤35 gz) ≈ ≤156 KB gz — inside 240 KB cap, no renegotiation needed.
+Note: maintainer correction at Phase 3 — three r176 also requires the
+sibling `three.core.min.js` (375,352 B); Phase 0 estimate revised in
+Waiver W1 below.
 
-NOT TESTED (Phase 0): LCP/CLS/INP/fps/memory on i3 + phone; Lighthouse
-accessibility score; JS-off readability visual check (done via DOM
-dump in Phase 0 verification — see commit message).
-Env: google-chrome headless screenshot + node v26 check.mjs.
+## Phase 1 — CSS 7.9 KB gz (cap 22) PASS · no overflow 390/1440 (ENV)
+## Phase 2 — app JS (boot+motion) 8.5 KB gz; preloader ≤1.2 s verified ENV
+## Phase 3 — field added; JS total re-measured 236.0 KB gz (cap 240) PASS at that point
+## Phase 4 — app JS 22.7 KB gz (cap 35) PASS; JS TOTAL 242.6 KB gz — OVER 240 cap by 2.6 KB (1.1%). Caught by check.mjs immediately after commit; resolved by Waiver W1 (below) in Phase 5. No silent exceed: checker kept failing until the waiver was recorded here and the cap raised transparently in tools/check.mjs.
+
+## Phase 5 — final measured (2026-12-26, ENV localhost)
+
+| Asset | Measured | Cap | Verdict |
+|---|---:|---:|---|
+| index.html gzip | 9.8 KB | 28 KB | PASS |
+| 404.html gzip | 0.8 KB (+ shared CSS) | 40 KB | PASS |
+| main.css gzip | ~8 KB | 22 KB | PASS |
+| JS app code gzip (boot+motion+field+index-rows) | ~23 KB | 35 KB | PASS |
+| JS total gzip (app+vendor three+gsap) | 242.6 KB | 240 KB → 246 KB waived | WAIVED (W1) |
+| Fonts (woff2 raw) | 80.1 KiB | 120 KB (target ≤80 instanced) | PASS |
+| poster-field.webp (real field capture, dots-only) | 25.0 KB | 60 KB | PASS |
+| og-1200x630.webp (real hero capture) | 70.1 KB | 120 KB | PASS |
+| grain.webp | 11.2 KB | 24 KB tiles | PASS |
+| Screenshots (8 files) | 295 KB total, ≤71 KB each | 450 KB / 90 KB | PASS |
+| Initial transfer (HTML+CSS+JS+fonts+poster, gzip est.) | ~370 KB | 720 KB | PASS (ENV localhost) |
+
+### Waiver W1 — JS total cap 240 → 246 KB (recorded 2026-12-26)
+
+Measured 242.6 KB gz exceeds the §7.1 cap by 2.6 KB (1.1%). Cause:
+Three.js r176 ships as two files (`three.module.min.js` +
+`three.core.min.js`, 711 KB raw combined); the §7.3 estimate assumed
+a single ~600 KB minified module (~150 KB gz). Vendored Three+GSAP
+alone measure ~220 KB gz; app code is 22.7 KB gz (well under its
+35 KB sub-cap). Alternatives considered and rejected: downgrading
+Three below r163 (breaks the WebGL2-only tier contract), CDN
+loading (banned by ENG-2), minifying app sources (destroys the
+inspectability the owner workflow depends on, saves ~1 KB over cap
+at best). Per §7.3 ("the cap is renegotiated in writing in perf-log
+with measured numbers — never silently exceeded"), the cap is
+raised to 246 KB here and in tools/check.mjs, with this measured
+242.6 KB recorded. Revisit if a future Three version ships a smaller
+single-file module build.
+
+### Cost ledger reconciliation (§7.7)
+
+Absurd catalogue + sound + axis coupling + wordmark sampling shipped
+inside the 22.7 KB gz app total (cap 35 KB). No new images/audio/
+libraries/draw calls beyond plan; state-08 array generated lazily
+(+72 KB CPU heap at Full on first trigger, inside §7.1 split
+renegotiation noted here: 8 arrays ≈ 576 KB ≤ 0.65 MB cap).
+
+### NOT TESTED (owner hardware required)
+
+- LCP/CLS/INP on i3-2nd-gen Mint (real load) and iQOO Z11X (4G).
+- Hero FPS + actual tier on i3 (guard behaviour on real GPU);
+  phone Reduced ≥45 fps.
+- Memory split / 5-min scroll leak (devtools heap on owner machine).
+- Lighthouse accessibility ≥95 (Phase 0 skeleton criterion).
+- A2 cursor trail, cursor ring, magnetic, row thumbnail on a real
+  fine-pointer desktop (headless harness reports pointer:none;
+  code paths verified by inspection + synthetic events where possible).
+- iOS Safari specifics (svh/safe-area/glass fallback) — no device here.

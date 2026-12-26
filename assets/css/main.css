@@ -640,6 +640,10 @@ main { position: relative; z-index: 1; }
 .footer-top { margin-left: 0; }
 
 /* ---------- responsive ---------- */
+@media (max-width: 1279px) {
+  /* content-driven (§6.1): brand + status label crowd the links below 1280 */
+  .brand-name, .nav-status-label { display: none; }
+}
 @media (max-width: 1023px) {
   .nav-links { display: none; }
   .menu-button { display: inline-flex; align-items: center; justify-content: center; }
@@ -667,6 +671,33 @@ main { position: relative; z-index: 1; }
     animation-duration: .01ms !important; animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ---------- view transition: 404 <-> home morph (§5.8, progressive) ---------- */
+@view-transition { navigation: auto; }
+
+/* ---------- print (§3.12): a document, not a screenshot of darkness ---------- */
+@media print {
+  :root {
+    --ground: #ffffff; --text: #111111; --text-2: #333333; --text-3: #555555;
+    --line: rgba(0,0,0,.25); --line-strong: rgba(0,0,0,.5);
+    --phosphor: #0a5c2e; --phosphor-dim: #555555; --panel: #ffffff; --panel-2: #eeeeee;
+  }
+  body { background: #fff; color: #111; }
+  #field, .field-poster, .frame, .site-nav, .cursor-ring, .word-trail,
+  #preloader, .progress-line, .skip-link, .scroll-cue, .row-thumb,
+  .term-form, .term-buttons, .gravity-reset, .evasive-button { display: none !important; }
+  .section { background-image: none; padding-block: 24px; }
+  .hero { min-height: auto; padding-top: 24px; }
+  .hero::before { display: none; }
+  .index-row__panel[hidden] { display: block !important; } /* print expands all rows */
+  .index-row__num { color: #111; -webkit-text-stroke: 0; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .72em; word-break: break-all; }
+  .paper { border: 1px solid #111; box-shadow: none; transform: none !important; }
+  .terminal { border: 1px solid #111; }
+  .ghost-numeral, .occlusion, .name-outline, .name-line--2::after, .vertical-label { display: none; }
+  .site-footer { border-top: 1px solid #111; }
+  * { text-shadow: none !important; }
 }
 
 /* ---------- forced colours (§8) ---------- */
