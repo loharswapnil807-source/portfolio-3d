@@ -99,8 +99,7 @@ export function initMotion() {
     if (hashSection && hashSection !== 'hero') {
       heroTl.progress(1); // settled name on hash landing — never sliced
     } else {
-      scramble(document.querySelector('.eyebrow'));
-      heroTl.play();
+      heroTl.play(); // eyebrow is correct on first paint after intro (no scramble)
     }
   });
 

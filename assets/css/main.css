@@ -188,18 +188,6 @@ p { text-wrap: pretty; }
 .mm-num { font-family: var(--font-mono); font-size: .8125rem; color: var(--phosphor-dim); letter-spacing: .14em; }
 
 /* ---------- micrographics frame (L5, desktop) ---------- */
-.frame { display: none; }
-@media (min-width: 1024px) {
-  /* slim HUD (item 10): section label plate only — corners clean */
-  .frame {
-    display: block; position: fixed; top: 88px; right: 16px; z-index: 40; pointer-events: none;
-    font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; color: var(--text-2);
-    text-transform: uppercase; font-variant-numeric: tabular-nums;
-    background: rgba(5,8,7,.85); border: 1px solid var(--line);
-    padding: 8px 12px; border-radius: 8px;
-  }
-}
-
 .word-trail { position: fixed; inset: 0; z-index: 55; pointer-events: none; overflow: hidden; }
 .word-trail span {
   position: absolute; font-family: var(--font-mono); font-size: .8125rem; font-weight: 500;
@@ -211,10 +199,9 @@ main { position: relative; z-index: 3; }
 .section {
   position: relative; scroll-margin-top: 80px;
   padding-block: clamp(56px, 9vh, 96px); padding-inline: var(--frame);
-  background-image: url("../img/grain.webp"); background-repeat: repeat;
 }
 .section-inner { position: relative; z-index: 1; max-width: 1440px; margin-inline: auto; }
-.section:not(.hero) { background-color: rgba(5,8,7,.82); } /* item 3: zero particles over text zones outside hero */
+.section:not(.hero) { background-color: rgba(5,8,7,.94); } /* FIXES-2 #1: no particle visible through any text zone */
 .ghost-numeral, .occlusion {
   position: absolute; z-index: 0; pointer-events: none; user-select: none;
   font-family: var(--font-display); font-weight: 850; line-height: .9;
@@ -322,7 +309,7 @@ main { position: relative; z-index: 3; }
 .fact-row dd { margin: 0; font-family: var(--font-mono); font-size: .8125rem; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- experience (03) ---------- */
-.exp-table { margin: 32px 0 0; max-width: 960px; }
+.exp-table { margin: 32px 0 0; max-width: none; }
 .exp-row { display: grid; gap: 6px; border-top: 1px solid var(--line); padding: 11px 0; }
 .exp-row:last-child { border-bottom: 1px solid var(--line); }
 .exp-row dt { font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .14em; color: var(--phosphor-dim); text-transform: uppercase; }
@@ -377,7 +364,7 @@ main { position: relative; z-index: 3; }
   transition: transform .3s var(--ease-out), color .2s ease, border-color .2s ease;
 }
 .index-row.is-open .index-row__icon { transform: rotate(45deg); color: var(--phosphor); border-color: var(--phosphor-dim); }
-.index-row__panel { padding: 8px clamp(8px, 1.5vw, 20px) 36px; }
+.index-row__panel { padding: 8px clamp(8px, 1.5vw, 20px) 36px; overflow: hidden; } /* height tweens clip, never overlap rows below */
 .panel-desc { font-size: clamp(1.125rem, 1.6vw, 1.375rem); line-height: 1.55; max-width: 62ch; margin: 0 0 18px; }
 .panel-bullets { margin: 0 0 20px; padding: 0; list-style: none; max-width: 62ch; }
 .panel-bullets li { position: relative; padding: 8px 0 8px 22px; border-top: 1px solid var(--line); color: var(--text-2); }
@@ -417,7 +404,7 @@ main { position: relative; z-index: 3; }
 
 /* ---------- research paper (05) — sole neutral exception ---------- */
 .paper {
-  position: relative; background: var(--paper); color: var(--ink);
+  position: relative; background: var(--paper); background-image: none; color: var(--ink);
   border-radius: var(--radius-panel); padding: clamp(20px, 3vw, 40px);
   box-shadow: 0 24px 64px rgba(0,0,0,.55), 0 0 0 1px var(--line);
 }
@@ -515,7 +502,7 @@ main { position: relative; z-index: 3; }
 .terminal {
   position: relative; background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--radius-panel); padding: clamp(20px, 3vw, 40px);
-  max-width: 860px; overflow: hidden;
+  max-width: none; overflow: hidden;
 }
 .terminal::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -539,7 +526,7 @@ main { position: relative; z-index: 3; }
   transition: border-color .2s ease, color .2s ease, background .2s ease;
 }
 .copy-button:hover { border-color: var(--phosphor); background: var(--panel-2); }
-.copy-button.is-success { color: var(--phosphor-bright); border-color: var(--phosphor); }
+.copy-button.is-success { background: var(--phosphor); color: var(--ground); border-color: var(--phosphor); }
 .copy-button.is-error { color: var(--error); border-color: var(--error); }
 .term-form { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 20px; }
 .term-prompt { font-family: var(--font-mono); color: var(--phosphor); font-size: 1rem; }
@@ -579,7 +566,7 @@ main { position: relative; z-index: 3; }
 .sound-hint.show { opacity: 1; }
 
 /* contact rows above terminal (item 19) */
-.contact-rows { margin: 8px 0 28px; max-width: 860px; }
+.contact-rows { margin: 8px 0 28px; max-width: none; }
 .contact-row {
   display: flex; align-items: center; gap: 18px; min-height: 56px;
   border-top: 1px solid var(--line); padding: 8px 4px; text-decoration: none; color: var(--text);
@@ -615,8 +602,22 @@ main { position: relative; z-index: 3; }
   text-transform: uppercase; color: var(--text-2); border-top: 1px solid var(--line); padding-top: 14px;
 }
 
+/* About right-column fill (FIXES-2 #3) */
+.about-side { display: flex; flex-direction: column; gap: 20px; align-self: start; }
+.about-now {
+  border: 1px solid var(--line); border-radius: var(--radius-panel);
+  background: var(--panel); padding: 18px 20px;
+}
+.about-now dt {
+  font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--phosphor-dim); margin-bottom: 10px;
+}
+.about-now dd { margin: 0; font-family: var(--font-mono); font-size: .8125rem; color: var(--text-2); line-height: 1.9; }
+.about-now dd strong { color: var(--text); font-weight: 500; }
+.machine-i3 { font-family: var(--font-mono); letter-spacing: .02em; } /* item 9: i3 must not read as 13 */
+
 /* ---------- footer ---------- */
-.site-footer { position: relative; z-index: 3; border-top: 1px solid var(--line); padding: 40px var(--frame) calc(48px + env(safe-area-inset-bottom)); }
+.site-footer { position: relative; z-index: 3; background: rgba(5,8,7,.94); border-top: 1px solid var(--line); padding: 40px var(--frame) calc(48px + env(safe-area-inset-bottom)); }
 .footer-inner {
   max-width: 1440px; margin-inline: auto; display: flex; flex-wrap: wrap;
   align-items: center; gap: 12px 28px;
@@ -631,6 +632,12 @@ main { position: relative; z-index: 3; }
   /* content-driven (§6.1): brand + status label crowd the links below 1280 */
   .brand-name, .nav-status-label { display: none; }
 }
+.panel-figure {
+  /* full-bleed (FIXES-2 #2): edge-to-edge, no inset bordered frame */
+  margin: 24px calc(-1 * clamp(8px, 1.5vw, 20px)) 0;
+  max-width: none; border: none; border-radius: 0; background: transparent;
+}
+.panel-figure figcaption { padding-inline: clamp(8px, 1.5vw, 20px); background: var(--panel); border-top: 1px solid var(--line); }
 @media (max-width: 1023px) {
   .nav-links { display: none; }
   .menu-button { display: inline-flex; align-items: center; justify-content: center; }

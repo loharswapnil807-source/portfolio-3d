@@ -34,7 +34,14 @@ window.__portfolioTierForced = forced;
 
 // Matrix intro gate: classic script tag loads before this module, so
 // window.MatrixIntro exists here. Field/planet start only after onDone.
-const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun());
+const MI_TS_KEY = 'mi-last-seen';
+const miFresh = (() => {
+  try {
+    const ts = Number(localStorage.getItem(MI_TS_KEY) || 0);
+    return ts > 0 && Date.now() - ts < 24 * 3600 * 1000;
+  } catch { return false; }
+})();
+const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun() && !miFresh);
 
 if (tier === 'static') {
   const poster = document.getElementById('field-poster');
@@ -178,6 +185,7 @@ if (introWillRun) {
   window.MatrixIntro.start({
     onDone: () => {
       try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
+      try { localStorage.setItem(MI_TS_KEY, String(Date.now())); } catch { /* private mode */ }
       window.__p3StartField?.();
       landOnHash();
       introDone = true;
@@ -217,14 +225,12 @@ const SECTION_LABELS = {
   work: '03 / WORK', research: '04 / RESEARCH', stack: '05 / STACK',
   gsoc: '06 / GSOC', contact: '07 / CONTACT',
 };
-const frameSection = document.getElementById('frame-section');
 const progressFill = document.getElementById('progress-fill');
 const nav = document.getElementById('site-nav');
 const sectionIO = new IntersectionObserver((entries) => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
     const id = e.target.id;
-    if (frameSection) frameSection.textContent = SECTION_LABELS[id] || id.toUpperCase();
     document.querySelectorAll('.nav-link').forEach((l) => {
       l.classList.toggle('is-active', l.dataset.nav === id);
     });
@@ -440,7 +446,7 @@ document.getElementById('gravity-reset')?.addEventListener('click', () => {
   printLine('gravity reset. everything back where it belongs.');
 });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && gravityActive) gravityReset();
+  if (e.key === 'Escape' && gravityActive && document.activeElement === termInput) gravityReset();
 });
 
 /* barrel roll (A6) */
@@ -589,6 +595,7 @@ document.querySelectorAll('.term-buttons button[data-cmd]').forEach((b) => {
   const SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
   let pos = 0;
   addEventListener('keydown', (e) => {
+    if (document.activeElement !== termInput) { pos = 0; return; } // terminal keys only when focused (item 9)
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     pos = k === SEQ[pos] ? pos + 1 : (k === SEQ[0] ? 1 : 0);
     if (pos === SEQ.length) { pos = 0; gravityFlip(); }
