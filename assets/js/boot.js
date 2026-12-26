@@ -214,11 +214,6 @@ tickClock();
 setInterval(tickClock, 1000);
 
 /* ---------- frame readouts + progress + nav state (§3.10, A3, A8) ---------- */
-const SECTION_LABELS = {
-  hero: '01 / HERO', about: '01 / ABOUT', experience: '02 / EXPERIENCE',
-  work: '03 / WORK', research: '04 / RESEARCH', stack: '05 / STACK',
-  gsoc: '06 / GSOC', contact: '07 / CONTACT',
-};
 const progressFill = document.getElementById('progress-fill');
 const nav = document.getElementById('site-nav');
 const sectionIO = new IntersectionObserver((entries) => {

@@ -5,6 +5,7 @@
    All animation is transform/opacity/clip-path; height only in Phase 4
    index rows. Reduced-motion / Static tier: instant designed states. */
 import gsap from 'gsap';
+import { initDecrypt } from './decrypt.js';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,6 +138,14 @@ export function initMotion() {
   document.querySelectorAll('.headline').forEach((h) => {
     const lines = h.querySelectorAll('.line-inner');
     if (!lines.length) return;
+    if (h.id === 'about-title') {
+      // Decrypt-text integration: About heading decrypts in on scroll-enter
+      // (hash loads stay settled/plain via the guard below).
+      if (!(hashSection && hashSection === 'about')) {
+        lines.forEach((line, li) => initDecrypt(line, { stagger: 45, startDelay: 200 + li * 250, seed: 7 + li }));
+      }
+      return;
+    }
     if (hashSection && h.closest('section')?.id === hashSection) return; // settled on hash load
     gsap.from(lines, {
       yPercent: 110, rotate: 1.2, transformOrigin: 'left top',
