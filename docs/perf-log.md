@@ -90,7 +90,11 @@ Glyph mound integration (owner-pasted component, vanilla port) adds
 in tools/check.mjs (app 40 KB, total 262 KB). Vendor code still
 dominates (~220 KB gz); app remains ~15% of total. Re-minifying app
 sources to chase the old caps was rejected: readable, inspectable
-sources are an owner workflow requirement (ENG-2). Live-review fixes
+sources are an owner workflow requirement (ENG-2). Update (owner,
+2026-12-26 eve): the 24h localStorage intro gate was removed at the
+owner's request ("where is that matrix start, I want that back") —
+the pack's per-tab session flag governs again, so the intro plays
+in every new tab. Live-review fixes
 applied with this waiver: planet faded to a 0.14 ghost outside the
 hero (layering), GSoC pair Zulip+OpenMRS, Maya cards removed pending
 confirmation, nav About added, session-only preloader, sequenced

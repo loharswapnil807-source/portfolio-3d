@@ -34,14 +34,9 @@ window.__portfolioTierForced = forced;
 
 // Matrix intro gate: classic script tag loads before this module, so
 // window.MatrixIntro exists here. Field/planet start only after onDone.
-const MI_TS_KEY = 'mi-last-seen';
-const miFresh = (() => {
-  try {
-    const ts = Number(localStorage.getItem(MI_TS_KEY) || 0);
-    return ts > 0 && Date.now() - ts < 24 * 3600 * 1000;
-  } catch { return false; }
-})();
-const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun() && !miFresh);
+// Owner reversal (2026-12-26 eve): intro visible again — the pack's own
+// per-tab session flag governs (plays in every new tab), no 24h gate.
+const introWillRun = !!(window.MatrixIntro && window.MatrixIntro.shouldRun());
 
 if (tier === 'static') {
   const poster = document.getElementById('field-poster');
@@ -185,7 +180,6 @@ if (introWillRun) {
   window.MatrixIntro.start({
     onDone: () => {
       try { sessionStorage.setItem('p3-seen', '1'); } catch { /* private mode */ }
-      try { localStorage.setItem(MI_TS_KEY, String(Date.now())); } catch { /* private mode */ }
       window.__p3StartField?.();
       landOnHash();
       introDone = true;
@@ -337,7 +331,11 @@ copyBtn?.addEventListener('click', copyEmail);
 /* mound transcript handoff: simulated take lands in the terminal */
 addEventListener('p3:mound-transcript', (e) => {
   const text = e.detail && e.detail.text;
-  if (text) printLine(`mound heard: ${text}`, 'term-result');
+  if (!text) return;
+  const line = `mound heard: ${text}`;
+  const lastLine = termOutput && termOutput.lastElementChild;
+  if (lastLine && lastLine.textContent === line) return; // autoplay loops: never spam repeats
+  printLine(line, 'term-result');
 });
 
 
