@@ -624,7 +624,6 @@ main { position: relative; z-index: 3; }
 }
 .about-now dd { margin: 0; font-family: var(--font-mono); font-size: .8125rem; color: var(--text-2); line-height: 1.9; }
 .about-now dd strong { color: var(--text); font-weight: 500; }
-.machine-i3 { font-family: var(--font-mono); letter-spacing: .02em; } /* item 9: i3 must not read as 13 */
 
 /* research header row + colophon fill (FIXES-3 #3) */
 .paper-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px 48px; flex-wrap: wrap; }

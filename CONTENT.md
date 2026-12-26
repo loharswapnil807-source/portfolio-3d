@@ -32,8 +32,9 @@ screen at Phase 6).
 
 Sem 4 Computer Technology diploma student at GP Solapur. Building a web
 portal for the department (330+ students), shipped a typing beat-'em-up
-live on itch.io, preparing for GSoC 2027. Works on a 2nd-gen i3 with 4GB
-RAM — constraints are the design brief.
+live on itch.io, preparing for GSoC 2027. Works on Linux Mint —
+constraints are the design brief. (Owner 2026-12-26: hardware mentions
+removed site-wide at owner request.)
 
 ## Projects (index order)
 

@@ -6,7 +6,7 @@
    the landing transcript is handed to the contact terminal
    (p3:mound-transcript event, wired in boot.js). Pauses off-screen and
    in hidden tabs; prefers-reduced-motion renders settled words. */
-const PHRASE = 'Games, systems, and open-source proof — built on a 2nd-gen i3 in Solapur.';
+const PHRASE = 'Games, systems, and open-source proof built in Solapur.';
 const PLACEHOLDER = 'Tap the key and speak';
 const LISTENING_LABEL = 'Listening…';
 

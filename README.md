@@ -16,7 +16,7 @@
 
 **[Explore the live site](https://loharswapnil807-source.github.io/portfolio-3d/)** ·
 Sem 4 Computer Technology student at GP Solapur, building games, systems,
-and open-source proof on a 2nd-gen i3 with 4GB RAM — the hardware is the
+and open-source proof in Solapur — the hardware is the
 design brief, and reduced/static rendering tiers on weak devices are
 correct behaviour, not failure.
 
