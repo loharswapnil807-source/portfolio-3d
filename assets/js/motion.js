@@ -137,22 +137,14 @@ export function initMotion() {
   /* ---------- headline reveals (§5.3) ---------- */
   document.querySelectorAll('.headline').forEach((h) => {
     const lines = h.querySelectorAll('.line-inner');
-    if (!lines.length) return;
-    if (h.id === 'about-title') {
-      // Decrypt-text integration: About heading decrypts in on scroll-enter
-      // (hash loads stay settled/plain via the guard below).
-      if (!(hashSection && hashSection === 'about')) {
-        lines.forEach((line, li) => initDecrypt(line, { stagger: 45, startDelay: 200 + li * 250, seed: 7 + li }));
-      }
+    if (hashSection && h.closest('section')?.id === hashSection) return; // settled on hash load
+    if (!lines.length) { // single-line headings (e.g. GSoC) decrypt as one unit
+      initDecrypt(h, { stagger: 45, startDelay: 150, seed: 11 });
       return;
     }
-    if (hashSection && h.closest('section')?.id === hashSection) return; // settled on hash load
-    gsap.from(lines, {
-      yPercent: 110, rotate: 1.2, transformOrigin: 'left top',
-      duration: 0.85, ease: 'power4.out', stagger: 0.09,
-      scrollTrigger: { trigger: h, start: 'top 85%', once: true },
-      onComplete: () => gsap.set(lines, { clearProps: 'transform' }),
-    });
+    // Decrypt-text for every heading word (owner: "for every word"):
+    // each line decrypts in on scroll-enter; hero name + paper headline excluded.
+    lines.forEach((line, li) => initDecrypt(line, { stagger: 38, startDelay: 150 + li * 220, seed: 7 + li }));
   });
   gsap.utils.toArray('.fact-row, .exp-row').forEach((row) => {
     gsap.from(row, {
