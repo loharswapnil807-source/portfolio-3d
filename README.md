@@ -92,7 +92,7 @@ docs/readme/                     README screenshots and real capture GIF
 
 ## License
 
-Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE).
+Released under the [MIT License](LICENSE).
 
 ---
 
