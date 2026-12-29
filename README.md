@@ -46,7 +46,7 @@ npm run dev
 
 `npm run build` builds both the portfolio and `resume.html`; `npm run preview` serves the production build.
 
-> **Note:** the default branch is `feature/immersive-3d-portfolio`, which is also the branch deployed by the GitHub Pages workflow.
+> **Note:** the default branch is `3d-portfolio-branch`, which is also the branch deployed by the GitHub Pages workflow.
 
 ## Silicon Journey design
 
@@ -75,7 +75,7 @@ npm run build
 
 See [tests/README.md](tests/README.md) for the production-browser smoke suite and [NOTES.md](NOTES.md) for verification notes and remaining content/device gaps.
 
-`.github/workflows/deploy-pages.yml` runs `npm ci`, `npm test`, `npm run build`, and publishes `dist/` to GitHub Pages on pushes to `feature/immersive-3d-portfolio`. The root browser import map also supports static serving without a Vite build.
+`.github/workflows/deploy-pages.yml` runs `npm ci`, `npm test`, `npm run build`, and publishes `dist/` to GitHub Pages on pushes to `3d-portfolio-branch`. The root browser import map also supports static serving without a Vite build.
 
 ## Project structure
 
