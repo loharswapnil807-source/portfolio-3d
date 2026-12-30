@@ -1,0 +1,45 @@
+name: Deploy portfolio to GitHub Pages
+
+# Vanilla (no-build) deploy for the planet-debug branch.
+# The site is plain HTML/CSS/JS + vendored Three.js/GSAP, so there is no
+# npm/Vite step: we stage the static files and hand them to Pages directly.
+
+on:
+  push:
+    branches:
+      - planet-debug
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Stage the static site
+        run: |
+          mkdir -p dist
+          cp index.html 404.html resume.html robots.txt sitemap.xml LICENSE README.md dist/
+          cp -r assets content documents dist/
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
