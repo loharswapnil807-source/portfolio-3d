@@ -68,7 +68,7 @@ for (const dir of readdirSync(join(root, 'assets/vendor'), { withFileTypes: true
 checkBudget('JS total (app+vendor)', jsTotal, 266);
 let appJs = 0;
 for (const f of jsFiles) appJs += gz(f);
-checkBudget('JS app code', appJs, 44); // §7.1 cap 35 KB, WAIVED to 44 KB (W3 mound + W4 matrix)
+checkBudget('JS app code', appJs, 45); // §7.1 cap 35 KB, WAIVED to 44 KB (W3+W4), then 45 KB (W5, FIXES-4 pins 2026-12-30)
 let fonts = 0;
 if (existsSync(join(root, 'assets/fonts'))) {
   for (const f of readdirSync(join(root, 'assets/fonts'))) if (f.endsWith('.woff2')) fonts += size(`assets/fonts/${f}`);

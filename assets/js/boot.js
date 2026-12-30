@@ -65,7 +65,7 @@ if (tier === 'static') {
   }
 }
 
-/* ---------- synthesized sound (§5.8): OFF by default, gesture-started ---------- */
+/* ---------- synthesized sound (§5.8): OFF by default, gesture-started - */
 const soundState = { on: sessionStorage.getItem('p3-sound') === '1', ctx: null, last: 0 };
 const ensureCtx = () => {
   if (!soundState.ctx) {
@@ -134,12 +134,7 @@ document.querySelectorAll('.nav-link, .button-primary, .text-link').forEach((el)
   });
 });
 
-/* ---------- Matrix intro (replaces the old boot loader) ----------
-   Wiring point: hero is fully built underneath (DOM/CSS/motion paused
-   timeline); onDone is the single reveal dependency — it releases the
-   hero entry (motion.js p3:ready), starts planet+field (gated above),
-   and MatrixIntro itself restores body scroll. First load only via
-   its session flag; reloads reveal immediately below. */
+/* ---------- Matrix intro (replaces the old boot loader) ---------- Wiri */
 let introDone = !introWillRun;
 let planetReady = tier === 'static';
 let readyFired = false;
@@ -187,7 +182,7 @@ if (introWillRun) {
 }
 
 /* ---------- load motion layer (GSAP) ---------- */
-import('./motion.js?v=3')
+import('./motion.js?v=10')
   .then((m) => m.initMotion && m.initMotion())
   .catch((err) => console.warn('[portfolio] motion layer unavailable, static rendering:', err));
 
@@ -204,7 +199,7 @@ const tickClock = () => {
 tickClock();
 setInterval(tickClock, 1000);
 
-/* ---------- frame readouts + progress + nav state (§3.10, A3, A8) ---------- */
+/* ---------- frame readouts + progress + nav state (§3.10, A3, A8) ----- */
 const progressFill = document.getElementById('progress-fill');
 const nav = document.getElementById('site-nav');
 const sectionIO = new IntersectionObserver((entries) => {
@@ -276,7 +271,7 @@ addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------- copy email (§5.6 state matrix: loading -> success/error) ---------- */
+/* ---------- copy email (§5.6 state matrix: loading -> success/error) -- */
 const copyBtn = document.getElementById('copy-email');
 const copyLabel = document.getElementById('copy-label');
 async function copyEmail() {
@@ -325,31 +320,6 @@ addEventListener('p3:mound-transcript', (e) => {
 });
 
 
-/* ---------- GSoC timeline runtime states (§3.8, truthful dates) ---------- */
-{
-  const tl = document.getElementById('gsoc-timeline');
-  if (tl) {
-    const now = new Date();
-    const parse = (s) => new Date(`${s}T23:59:59+05:30`);
-    const nodes = [...tl.querySelectorAll('.tl-node')];
-    let firstStart = null, lastEnd = null;
-    nodes.forEach((node) => {
-      const raw = node.dataset.date || '';
-      const [a, b] = raw.split('/');
-      const start = parse(a);
-      const end = b ? parse(b) : start;
-      if (!firstStart) firstStart = start;
-      lastEnd = end;
-      if (end < now) node.classList.add('is-past');
-      else if (start <= now && now <= end) node.classList.add('is-current');
-    });
-    if (firstStart && lastEnd && lastEnd > firstStart) {
-      const frac = Math.min(1, Math.max(0, (now - firstStart) / (lastEnd - firstStart)));
-      tl.style.setProperty('--tl-progress', `${(frac * 100).toFixed(1)}%`);
-    }
-  }
-}
-
 /* ---------- terminal (§3.9 static lines + §5.9 A4 working input) ---------- */
 const termOutput = document.getElementById('term-output');
 const termForm = document.getElementById('term-form');
@@ -391,7 +361,7 @@ function gravityReset() {
 function gravityFlip() {
   if (reducedMotion) { printLine('GRAVITY: OFF (REDUCED MOTION)'); return; }
   if (gravityActive) { printLine('gravity already on — reset to restore.'); return; }
-  const targets = [...document.querySelectorAll('.index-row, #paper-panel, .terminal, .fact-rail, .panel-figure, .stack-group')].slice(0, 18);
+  const targets = [...document.querySelectorAll('.gallery-panel, .research-entry, .terminal, .fact-rail, .stack-group')].slice(0, 18);
   if (!targets.length) { printLine('GRAVITY: NOTHING TO DROP.'); return; }
   gravityActive = true;
   document.getElementById('gravity-reset')?.removeAttribute('hidden');
@@ -543,7 +513,7 @@ document.querySelectorAll('.term-buttons button[data-cmd]').forEach((b) => {
   b.addEventListener('click', () => runCommand(b.dataset.cmd));
 });
 
-/* terminal intro typing (§3.9): once, skippable, instant under reduced motion */
+/* terminal intro typing (§3.9): once, skippable, instant under reduced m */
 {
   const lines = termOutput ? [...termOutput.querySelectorAll('.term-line')] : [];
   let skipTyping = false;

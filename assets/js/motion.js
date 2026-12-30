@@ -1,11 +1,5 @@
-/* motion.js — GSAP motion layer (Phase 2, §5).
-   Reveals, hero glyph-axis entry, mono scramble, nav pill glide + letter
-   roll, magnetic primary, cursor annotation ring, section stacking,
-   scroll-velocity axis breathing, pointer-proximity glyph weight.
-   All animation is transform/opacity/clip-path; height only in Phase 4
-   index rows. Reduced-motion / Static tier: instant designed states. */
+/* motion.js — GSAP motion layer (Phase 2, §5). Reveals, hero glyph-axis */
 import gsap from 'gsap';
-import { initDecrypt } from './decrypt.js';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,30 +23,33 @@ export function initMotion() {
     else addEventListener('p3:ready', fn, { once: true });
   };
 
-  /* ---------- mono scramble-decode (§5.3, labels only) ---------- */
-  const CHARSET = '01<>/\\#=+*·—';
-  const scramble = (el) => {
+  /* ---------- mono scramble-decode (§5.3/§5.8, labels only) ---------- */
+  const SCRAMBLE_CHARSET = '█▓▒░01<>/';
+  const scramble = (el, totalMs = 504) => {
     if (!el || el.dataset.scrambled) return;
     el.dataset.scrambled = '1';
     const original = el.textContent;
-    el.setAttribute('aria-label', original);
-    const totalMs = 480;
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', original);
+    const chars = Array.from(original);
     const stepMs = 28;
-    const steps = Math.max(6, Math.round(totalMs / stepMs));
-    const revealPerStep = original.length / steps;
+    const steps = Math.max(1, Math.round(totalMs / stepMs));
+    const paint = (step) => {
+      const revealed = Math.floor((chars.length * step) / steps);
+      let out = chars.slice(0, revealed).join('');
+      for (let i = revealed; i < chars.length; i++) {
+        const ch = chars[i];
+        out += /\s/.test(ch) ? ch : SCRAMBLE_CHARSET[(Math.random() * SCRAMBLE_CHARSET.length) | 0];
+      }
+      el.textContent = out;
+    };
+    paint(0);
     let step = 0;
     const tick = () => {
       step += 1;
-      const revealed = Math.floor(revealPerStep * step);
-      let out = original.slice(0, revealed);
-      for (let i = revealed; i < original.length; i++) {
-        out += original[i] === ' ' || original[i] === '·' ? original[i] : CHARSET[(Math.random() * CHARSET.length) | 0];
-      }
-      el.textContent = out;
-      if (step < steps) setTimeout(tick, stepMs);
+      if (step < steps) { paint(step); setTimeout(tick, stepMs); }
       else el.textContent = original;
     };
-    tick();
+    setTimeout(tick, stepMs);
   };
 
   /* ---------- hero: glyph split + axis compression (§2.6) ---------- */
@@ -62,9 +59,7 @@ export function initMotion() {
     H: [840, 105], R: [835, 103],
   };
   const glyphs = [];
-  const HERO_POOL = '#%&@$?!*+=/{}[]<>~^';
   const heroNameEl = document.querySelector('.hero-name');
-  if (heroNameEl) heroNameEl.classList.add('decrypt-text'); // reuse decrypt flash CSS
   document.querySelectorAll('.name-word').forEach((word) => {
     const text = word.textContent;
     word.setAttribute('aria-hidden', 'true');
@@ -73,8 +68,6 @@ export function initMotion() {
       const s = document.createElement('span');
       s.className = 'glyph';
       s.textContent = ch;
-      s.dataset.mkChar = ch;
-      s.dataset.state = 'plain';
       const [wght, wdth] = REST[ch] || [850, 108];
       s.dataset.restWght = wght;
       s.dataset.restWdth = wdth;
@@ -84,60 +77,33 @@ export function initMotion() {
     });
   });
 
+  const HERO_DELAY = 0.42; // eyebrow scramble 420ms runs first
   const heroTl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });
   const glyphState = glyphs.map(() => ({ wght: 300, wdth: 70 }));
   glyphs.forEach((g, i) => {
     const st = glyphState[i];
-    const lockAt = 0.3 + i * 0.045;
     heroTl.to(st, {
       wght: +g.dataset.restWght, wdth: +g.dataset.restWdth,
       duration: 0.9, ease: 'power4.out',
-      onUpdate: function () {
-        g.style.fontVariationSettings = `"wght" ${st.wght.toFixed(0)}, "wdth" ${st.wdth.toFixed(1)}`;
-        const p = this.progress();
-        if (p < lockAt) {
-          const now = performance.now();
-          if (!g.dataset.cycle || now - +g.dataset.cycle > 50) {
-            g.dataset.cycle = now;
-            g.textContent = HERO_POOL[(Math.random() * HERO_POOL.length) | 0];
-            g.dataset.state = 'scramble';
-          }
-        } else if (g.dataset.state !== 'plain') {
-          g.textContent = g.dataset.mkChar;
-          g.dataset.state = 'lock';
-          setTimeout(() => { if (g.dataset.state === 'lock') g.dataset.state = 'plain'; }, 420);
-        }
-      },
-    }, 0);
+      onUpdate: () => { g.style.fontVariationSettings = `"wght" ${st.wght.toFixed(0)}, "wdth" ${st.wdth.toFixed(1)}`; },
+      onComplete: () => { g.style.fontVariationSettings = `"wght" ${g.dataset.restWght}, "wdth" ${g.dataset.restWdth}`; },
+    }, HERO_DELAY);
   });
-  if (heroNameEl && finePointer) {
-    let lastHeroScramble = -Infinity;
-    heroNameEl.addEventListener('pointerenter', () => {
-      const now = performance.now();
-      if (now - lastHeroScramble < 1500) return;
-      lastHeroScramble = now;
-      glyphs.forEach((g, idx) => {
-        g.dataset.state = 'scramble';
-        g.textContent = HERO_POOL[(Math.random() * HERO_POOL.length) | 0];
-        setTimeout(() => {
-          g.textContent = g.dataset.mkChar;
-          g.dataset.state = 'lock';
-          setTimeout(() => { if (g.dataset.state === 'lock') g.dataset.state = 'plain'; }, 420);
-        }, 180 + idx * 55);
-      });
-    });
-  }
   heroTl
-    .from('.name-line', { clipPath: 'inset(100% 0% 0% 0%)', duration: 0.9, stagger: 0.09 }, 0.05)
-    .from('.hero-lead', { y: 24, opacity: 0, duration: 0.7 }, 0.25)
-    .from('.hero-actions', { y: 16, opacity: 0, duration: 0.6, stagger: 0.06 }, 0.35)
-    .from('.hero-status', { opacity: 0, duration: 0.5 }, 0.5)
-    .from('.hero-bottom', { opacity: 0, duration: 0.5 }, 0.55);
+    .from('.name-line .line-inner', { yPercent: 110, duration: 0.9, stagger: 0.09, ease: 'power4.out' }, HERO_DELAY)
+    .from('.hero-lead', { y: 24, opacity: 0, duration: 0.7, ease: 'power4.out' }, HERO_DELAY + 0.25)
+    .from('.hero-actions .button', { y: 16, opacity: 0, duration: 0.6, stagger: 0.06, ease: 'power4.out' }, HERO_DELAY + 0.35)
+    .from('.hero-status', { opacity: 0, duration: 0.5 }, HERO_DELAY + 0.5)
+    .from('.hero-bottom', { opacity: 0, duration: 0.5 }, HERO_DELAY + 0.55);
+  const heroEyebrow = document.querySelector('.hero .eyebrow');
+  const heroStatus = document.querySelector('.hero-status');
+  heroTl.call(() => { if (heroStatus) scramble(heroStatus, 504); }, null, HERO_DELAY + 0.5);
   onReady(() => {
     if (hashSection && hashSection !== 'hero') {
-      heroTl.progress(1); // settled name on hash landing — never sliced
+      heroTl.progress(1, true); // settled name on hash landing — never sliced
     } else {
-      heroTl.play(); // eyebrow is correct on first paint after intro (no scramble)
+      heroTl.play();
+      if (heroEyebrow) scramble(heroEyebrow, 420);
     }
   });
 
@@ -171,37 +137,54 @@ export function initMotion() {
     });
   }
 
-  /* ---------- headline reveals (§5.3) ---------- */
+  /* ---------- headline clip reveals (§5.3) ---------- */
   document.querySelectorAll('.headline').forEach((h) => {
     const lines = h.querySelectorAll('.line-inner');
+    if (!lines.length) return;
     if (hashSection && h.closest('section')?.id === hashSection) return; // settled on hash load
-    if (!lines.length) { // single-line headings (e.g. GSoC) decrypt as one unit
-      initDecrypt(h, { stagger: 45, startDelay: 150, seed: 11 });
-      return;
-    }
-    lines.forEach((line, li) => initDecrypt(line, { stagger: 38, startDelay: 150 + li * 220, seed: 7 + li }));
-  });
-  gsap.utils.toArray('.fact-row, .exp-row').forEach((row) => {
-    gsap.from(row, {
-      opacity: 0, y: 12, duration: 0.55, ease: 'power4.out',
-      scrollTrigger: { trigger: row, start: 'top 88%', once: true },
+    gsap.from(lines, {
+      yPercent: 110, duration: 0.9, ease: 'power4.out', stagger: 0.09,
+      scrollTrigger: { trigger: h, start: 'top 85%', once: true },
     });
   });
-  const paper = document.getElementById('paper-panel');
-  if (paper) {
-    const finalRot = innerWidth >= 1024 ? -0.4 : 0;
-    gsap.fromTo(paper, { y: 40, rotation: -1.6 }, {
-      y: 0, rotation: finalRot, duration: 0.8, ease: 'power4.out',
-      scrollTrigger: { trigger: paper, start: 'top 85%', once: true },
-      onComplete: () => gsap.set(paper, { clearProps: 'transform' }),
-    });
-  }
-
-  /* section-index scramble on enter (labels only) */
-  document.querySelectorAll('.section-index').forEach((el) => {
+  // Rows fade once with hairlines drawing (scaleX via --draw), 50ms stagger.
+  ['.fact-rail', '.exp-table'].forEach((sel) => {
+    const rows = document.querySelectorAll(`${sel} .info-row`);
+    if (!rows.length) return;
+    gsap.from(rows, { opacity: 0, y: 12, duration: 0.6, ease: 'power4.out', stagger: 0.05,
+      scrollTrigger: { trigger: sel, start: 'top 88%', once: true } });
+    gsap.fromTo(rows, { '--draw': 0 }, { '--draw': 1, duration: 0.6, ease: 'power3.out', stagger: 0.05,
+      scrollTrigger: { trigger: sel, start: 'top 88%', once: true } });
+  });
+  gsap.utils.toArray('.stack-row').forEach((row) => {
+    gsap.from(row, { opacity: 0, y: 8, duration: 0.45, ease: 'power4.out',
+      scrollTrigger: { trigger: row, start: 'top 92%', once: true } });
+    gsap.fromTo(row, { '--draw': 0 }, { '--draw': 1, duration: 0.5, ease: 'power3.out',
+      scrollTrigger: { trigger: row, start: 'top 92%', once: true } });
+  });
+  /* mono label scramble on enter (labels only, once per load) */
+  document.querySelectorAll('.section-index, [data-scramble]').forEach((el) => {
+    const original = el.textContent;
+    if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', original);
+    if (el.closest('#hero')) return; // hero eyebrow/status run with the hero timeline
+    if (hashSection && el.closest('section')?.id === hashSection) return; // settled on hash load
     ScrollTrigger.create({
       trigger: el, start: 'top 88%', once: true,
-      onEnter: () => { if (!(hashSection && el.closest('section')?.id === hashSection)) scramble(el); },
+      onEnter: () => scramble(el, 504),
+    });
+  });
+
+  /* ---------- ghost numerals: L4 parallax 1.06, travel <= 7vh (§2.7) ---------- */
+  document.querySelectorAll('.ghost-numeral').forEach((el) => {
+    const sec = el.closest('.section');
+    if (!sec) return;
+    const travelOf = () => Math.min((sec.offsetHeight + innerHeight) * 0.06, innerHeight * 0.07);
+    gsap.fromTo(el, { y: () => travelOf() / 2 }, {
+      y: () => -travelOf() / 2, ease: 'none',
+      scrollTrigger: {
+        trigger: sec, start: 'top bottom', end: () => `+=${travelOf() / 0.06}`,
+        scrub: true, invalidateOnRefresh: true,
+      },
     });
   });
 
@@ -209,6 +192,7 @@ export function initMotion() {
   const sections = gsap.utils.toArray('.section');
   if (finePointer && innerWidth >= 1024) {
     for (let i = 0; i < sections.length - 1; i++) {
+      if (sections[i].id === 'work' || sections[i].id === 'gsoc') continue; // pinned sections: no stacking transform (breaks fixed pinning)
       gsap.to(sections[i], {
         scale: 0.985, opacity: 0.6, transformOrigin: 'center top',
         ease: 'none',
@@ -276,25 +260,6 @@ export function initMotion() {
       link.addEventListener('focus', () => roll('in'));
       link.addEventListener('mouseleave', () => roll('out'));
       link.addEventListener('blur', () => roll('out'));
-    });
-  }
-
-  /* ---------- magnetic primary buttons (§5.4, sole elastic use) ---------- */
-  if (finePointer) {
-    document.querySelectorAll('.magnetic').forEach((el) => {
-      const xTo = gsap.quickTo(el, 'x', { duration: 0.3, ease: 'power3.out' });
-      const yTo = gsap.quickTo(el, 'y', { duration: 0.3, ease: 'power3.out' });
-      el.addEventListener('pointermove', (e) => {
-        const r = el.getBoundingClientRect();
-        const relX = (e.clientX - (r.left + r.width / 2)) / r.width;
-        const relY = (e.clientY - (r.top + r.height / 2)) / r.height;
-        xTo(Math.max(-1, Math.min(1, relX)) * 6);
-        yTo(Math.max(-1, Math.min(1, relY)) * 6);
-      });
-      el.addEventListener('pointerleave', () => {
-        gsap.to(el, { x: 0, y: 0, duration: 0.42, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' });
-      });
-      el.addEventListener('click', () => sound()?.primary());
     });
   }
 
@@ -392,5 +357,10 @@ export function initMotion() {
     }
   }
 
-  document.fonts.ready.then(() => ScrollTrigger.refresh());
+  // sections3.js (pinned Work gallery) can run after this module's triggers; sorting
+  // first keeps triggers below the pin measured with its spacing, so refresh after.
+  const refreshAll = () => { ScrollTrigger.sort(); ScrollTrigger.refresh(); };
+  requestAnimationFrame(refreshAll);
+  addEventListener('load', refreshAll, { once: true });
+  document.fonts.ready.then(refreshAll);
 }

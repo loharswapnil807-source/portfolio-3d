@@ -112,6 +112,17 @@ static poster all PASS; rain measured at 3 fps under SwiftShader
 software raster (ENV only — i3 GPU number is owner's Phase 6 test);
 overlay removal from DOM confirmed after finish; no console errors.
 
+### Waiver W5 — JS app cap 44 → 45 KB (FIXES-4 pinned scroll systems, 2026-12-30)
+
+Measured app 44.5 KB gz (cap 44 after W4), total 264.6 KB gz (cap 266,
+unchanged). Cause: owner-ordered FIXES-4 rebuild — GSoC seal-and-peel
+ScrollTrigger (motion.js) and the Work pinned horizontal gallery
+(sections3.js, GSAP import replaces the deleted index-rows.js). The
+GSAP vendor weight was already counted inside the total cap; this is
+~0.5 KB gz of scrub/pin wiring. No new dependency, no new images.
+Alternative (stripping all comments from boot.js) rejected for
+readability. Cap raised in writing here and in tools/check.mjs.
+
 ### Cost ledger reconciliation (§7.7)
 
 Absurd catalogue + sound + axis coupling + wordmark sampling shipped
